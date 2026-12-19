@@ -205,7 +205,7 @@ struct Avatar: View {
 
     private var initials: some View {
         let letter = (user?.name ?? user?.email ?? "?").prefix(1).uppercased()
-        return Circle().fill(.tint.gradient)
+        return Circle().fill(Color.accentColor.gradient)
             .overlay(Text(letter).font(.system(size: size * 0.42, weight: .semibold)).foregroundStyle(.white))
     }
 }
