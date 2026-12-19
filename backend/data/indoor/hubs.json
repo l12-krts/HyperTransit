@@ -1,0 +1,10 @@
+{
+  "syntagma":    { "stop": "stasy:συνταγμα-metro",      "radius": 260, "levels": { "0": "Street" } },
+  "monastiraki": { "stop": "stasy:μοναστηρακι-metro",   "radius": 200, "levels": { "0": "Street" } },
+  "omonia":      { "stop": "stasy:ομονοια-metro",       "radius": 220, "levels": { "0": "Street" } },
+  "attiki":      { "stop": "stasy:αττικη-metro",        "radius": 200, "levels": { "0": "Street" } },
+  "kerameikos":  { "stop": "stasy:κεραμικοσ-metro",     "radius": 180, "levels": { "0": "Street" } },
+  "airport":     { "stop": "stasy:ελ.-βενιζελοσ-metro", "radius": 300, "levels": {} },
+  "piraeus":     { "stop": "stasy:πειραιασ-metro",      "radius": 260, "levels": {} },
+  "larissis":    { "stop": "stasy:σ.-λαρισησ-metro",    "radius": 260, "levels": { "0": "Street" } }
+}

@@ -1,0 +1,267 @@
+import CoreLocation
+import Foundation
+import Observation
+import SwiftUI
+
+/// What the bottom sheet's navigation stack can show.
+enum Route: Hashable {
+    case lines
+    case line(String)
+    case station(String) // rail station: full page
+    case stop(String) // bus stop
+    case place(Place)
+    case plan(PlanEndpoint?)
+    case itinerary(Itinerary, destination: String)
+    case indoor(String)
+    case alerts
+    case profile
+    case whitelist
+    case about
+}
+
+/// A trip endpoint: current location, a stop, a place, or a dropped coordinate.
+struct PlanEndpoint: Hashable {
+    var name: String
+    var lat: Double
+    var lon: Double
+    var coordinate: CLLocationCoordinate2D { .init(latitude: lat, longitude: lon) }
+}
+
+enum SheetDetent {
+    static let collapsed = PresentationDetent.height(96)
+    static let medium = PresentationDetent.fraction(0.45)
+    static let large = PresentationDetent.large
+}
+
+@MainActor
+@Observable
+final class AppModel {
+    enum AuthState: Equatable { case checking, signedOut, signedIn(User) }
+
+    var auth: AuthState = .checking
+    var authError: String?
+
+    // Navigation
+    var path: [Route] = [] {
+        didSet { syncSelectionFromPath() }
+    }
+    var detent: PresentationDetent = SheetDetent.collapsed
+
+    // Map focus
+    var focusLine: LineDetail?
+    var focusStop: Stop?
+    var focusPlace: Place?
+    var focusItinerary: Itinerary?
+    /// Bumped to ask the map to fly somewhere.
+    var cameraRequest: CameraRequest?
+    /// Bumped to snap the camera back to the user.
+    var recenterToken = 0
+
+    // Account data
+    var savedPlaces: [SavedPlace] = []
+    var favorites: [Favorite] = []
+    var history: [HistoryEntry] = []
+    var alerts: [ServiceAlert] = []
+
+    let catalog = Catalog()
+    let vehicles = VehicleStore()
+    let location = LocationService()
+    let liveActivities = LiveActivityManager()
+    private let authService = AuthService()
+
+    struct CameraRequest: Equatable {
+        let id = UUID()
+        var center: CLLocationCoordinate2D
+        var zoom: Double
+        static func == (a: Self, b: Self) -> Bool { a.id == b.id }
+    }
+
+    init() {
+        liveActivities.location = location
+    }
+
+    var user: User? {
+        if case .signedIn(let u) = auth { return u }
+        return nil
+    }
+
+    // MARK: Auth
+
+    func bootstrap() async {
+        await APIClient.shared.setUnauthorizedHandler { [weak self] in self?.signOut() }
+        guard let token = Keychain.get("session") else {
+            auth = .signedOut
+            return
+        }
+        await APIClient.shared.setToken(token)
+        do {
+            auth = .signedIn(try await APIClient.shared.me())
+            await afterSignIn()
+        } catch APIError.transport {
+            // Offline: trust the stored session and use cached data.
+            auth = .signedIn(User(email: "", name: nil, picture: nil, isAdmin: false))
+            await catalog.load()
+        } catch {
+            signOut()
+        }
+    }
+
+    func signIn() async {
+        authError = nil
+        do {
+            let r = try await authService.signInWithGoogle()
+            Keychain.set(r.token, for: "session")
+            await APIClient.shared.setToken(r.token)
+            Haptics.success()
+            withAnimation(.smooth) { auth = .signedIn(r.user) }
+            await afterSignIn()
+        } catch AuthService.AuthError.cancelled {
+            // user closed the sheet
+        } catch {
+            Haptics.warning()
+            authError = error.localizedDescription
+        }
+    }
+
+    func signOut() {
+        Keychain.set(nil, for: "session")
+        Task { await APIClient.shared.setToken(nil) }
+        liveActivities.endTrip()
+        liveActivities.unpin()
+        vehicles.follow(.none)
+        path = []
+        withAnimation(.smooth) { auth = .signedOut }
+    }
+
+    private func afterSignIn() async {
+        location.start()
+        await catalog.load()
+        async let p = try? APIClient.shared.savedPlaces()
+        async let f = try? APIClient.shared.favorites()
+        async let h = try? APIClient.shared.history()
+        async let a = try? APIClient.shared.alerts()
+        savedPlaces = await p ?? []
+        favorites = await f ?? []
+        history = await h ?? []
+        alerts = await a ?? []
+    }
+
+    // MARK: Navigation
+
+    func open(_ route: Route, detent: PresentationDetent? = nil) {
+        Haptics.tap()
+        if path.last != route { path.append(route) }
+        withAnimation(.snappy) { self.detent = detent ?? Self.defaultDetent(for: route) }
+    }
+
+    func openStop(_ stop: Stop) {
+        recordSearch(.init(title: stop.displayName(greek: Locale.prefersGreek), subtitle: nil, stopId: stop.id))
+        open(stop.isStation ? .station(stop.id) : .stop(stop.id))
+    }
+
+    func openLine(_ line: Line) {
+        recordSearch(.init(title: line.label, subtitle: line.displayName(greek: Locale.prefersGreek), lineId: line.id))
+        open(.line(line.id))
+    }
+
+    func openPlace(_ place: Place) {
+        recordSearch(.init(title: place.name, subtitle: place.street, lat: place.lat, lon: place.lon, osmType: place.osmType, osmId: place.osmId))
+        open(.place(place))
+    }
+
+    func popToRoot() {
+        path = []
+        withAnimation(.snappy) { detent = SheetDetent.collapsed }
+    }
+
+    private static func defaultDetent(for route: Route) -> PresentationDetent {
+        switch route {
+        case .station, .lines, .profile, .whitelist, .about, .alerts, .indoor: SheetDetent.large
+        default: SheetDetent.medium
+        }
+    }
+
+    func fly(to c: CLLocationCoordinate2D, zoom: Double = 15.5) {
+        cameraRequest = .init(center: c, zoom: zoom)
+    }
+
+    /// Map focus and live vehicles follow whatever is on top of the sheet.
+    private func syncSelectionFromPath() {
+        let top = path.last
+        switch top {
+        case .line(let id):
+            focusStop = nil; focusPlace = nil; focusItinerary = nil
+            vehicles.follow(.line(id))
+            Task {
+                if let d = try? await APIClient.shared.line(id), case .line(id)? = path.last {
+                    withAnimation(.smooth) { focusLine = d }
+                }
+            }
+        case .station(let id), .stop(let id):
+            focusLine = nil; focusPlace = nil; focusItinerary = nil
+            focusStop = catalog.stop(id)
+            vehicles.follow(.stop(id))
+            if let s = focusStop { fly(to: s.coordinate, zoom: 16) }
+        case .place(let p):
+            focusLine = nil; focusStop = nil; focusItinerary = nil
+            focusPlace = p
+            vehicles.follow(.none)
+            fly(to: p.coordinate, zoom: 16.5)
+        case .itinerary(let it, _):
+            focusLine = nil; focusStop = nil
+            focusItinerary = it
+            vehicles.follow(.none)
+        case .plan, .indoor:
+            break
+        default:
+            focusLine = nil; focusStop = nil; focusPlace = nil; focusItinerary = nil
+            vehicles.follow(.none)
+        }
+    }
+
+    // MARK: Account data
+
+    func isFavorite(_ kind: Favorite.Kind, _ ref: String) -> Bool {
+        favorites.contains { $0.kind == kind && $0.ref == ref }
+    }
+
+    func toggleFavorite(_ kind: Favorite.Kind, _ ref: String) {
+        let on = !isFavorite(kind, ref)
+        let f = Favorite(kind: kind, ref: ref)
+        // Optimistic update.
+        if on { favorites.append(f) } else { favorites.removeAll { $0 == f } }
+        on ? Haptics.success() : Haptics.soft()
+        Task { if let fresh = try? await APIClient.shared.setFavorite(f, on: on) { favorites = fresh } }
+    }
+
+    func savePlace(_ kind: SavedPlace.Kind, name: String, address: String?, coordinate: CLLocationCoordinate2D) {
+        Haptics.success()
+        Task {
+            if let fresh = try? await APIClient.shared.savePlace(kind: kind, name: name, address: address, lat: coordinate.latitude, lon: coordinate.longitude) {
+                savedPlaces = fresh
+            }
+        }
+    }
+
+    func deletePlace(_ p: SavedPlace) {
+        savedPlaces.removeAll { $0.id == p.id }
+        Task { if let fresh = try? await APIClient.shared.deletePlace(id: p.id) { savedPlaces = fresh } }
+    }
+
+    func recordSearch(_ payload: HistoryPayload) {
+        Task { if let fresh = try? await APIClient.shared.addHistory(kind: .search, payload: payload) { history = fresh } }
+    }
+
+    func recordTrip(_ payload: HistoryPayload) {
+        Task { if let fresh = try? await APIClient.shared.addHistory(kind: .trip, payload: payload) { history = fresh } }
+    }
+
+    func clearHistory() {
+        history = []
+        Task { _ = try? await APIClient.shared.clearHistory() }
+    }
+
+    func refreshAlerts() async {
+        if let a = try? await APIClient.shared.alerts() { alerts = a }
+    }
+}

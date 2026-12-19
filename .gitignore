@@ -1,0 +1,25 @@
+# Secrets — never commit
+.env
+.env.*
+!.env.example
+ios/Config/Secrets.xcconfig
+
+# Node
+node_modules/
+backend/.next/
+backend/out/
+backend/data/runtime/
+*.tsbuildinfo
+
+# Xcode
+ios/*.xcodeproj/
+ios/build/
+DerivedData/
+*.ipa
+xcuserdata/
+
+# MOTIS
+motis/data/
+motis/input/*.zip
+
+.DS_Store

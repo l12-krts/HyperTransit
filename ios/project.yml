@@ -1,0 +1,120 @@
+# XcodeGen spec — `xcodegen generate` produces HyperTransit.xcodeproj (gitignored).
+name: HyperTransit
+options:
+  bundleIdPrefix: gr.hypertransit
+  deploymentTarget:
+    iOS: "26.0"
+  xcodeVersion: "26.0"
+  createIntermediateGroups: true
+  developmentLanguage: en
+
+configFiles:
+  Debug: Config/Base.xcconfig
+  Release: Config/Base.xcconfig
+
+settings:
+  base:
+    # Swift 6.2 compiler in Swift 5 language mode: UI types are @MainActor explicitly;
+    # strict data-race checking can be raised once builds are verified on CI.
+    SWIFT_VERSION: "5.0"
+    SWIFT_STRICT_CONCURRENCY: minimal
+    ENABLE_USER_SCRIPT_SANDBOXING: YES
+    LOCALIZATION_PREFERS_STRING_CATALOGS: YES
+    SWIFT_EMIT_LOC_STRINGS: YES
+    # Unsigned CI builds; sideloading tools re-sign with your free Apple ID.
+    CODE_SIGNING_ALLOWED: NO
+    CODE_SIGNING_REQUIRED: NO
+    CODE_SIGN_IDENTITY: ""
+
+packages:
+  MapboxMaps:
+    url: https://github.com/mapbox/mapbox-maps-ios.git
+    from: "11.10.0"
+
+targets:
+  HyperTransit:
+    type: application
+    platform: iOS
+    sources:
+      - path: HyperTransit
+      - path: Shared
+    resources: []
+    dependencies:
+      - package: MapboxMaps
+      - target: HyperTransitWidgets
+        embed: true
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: gr.hypertransit.app
+        PRODUCT_NAME: HyperTransit
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        TARGETED_DEVICE_FAMILY: "1"
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        GENERATE_INFOPLIST_FILE: NO
+    info:
+      path: HyperTransit/Info.plist
+      properties:
+        CFBundleDisplayName: HyperTransit
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CFBundleDevelopmentRegion: en
+        CFBundleLocalizations: [en, el]
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        UIAppFonts: [AlloVariable.ttf]
+        MBXAccessToken: $(MAPBOX_PUBLIC_TOKEN)
+        HTBackendURL: $(BACKEND_URL)
+        HTGoogleClientID: $(GOOGLE_IOS_CLIENT_ID)
+        HTGoogleRedirectScheme: $(GOOGLE_REVERSED_CLIENT_ID)
+        CFBundleURLTypes:
+          - CFBundleURLName: google-oauth
+            CFBundleURLSchemes: [$(GOOGLE_REVERSED_CLIENT_ID)]
+        NSLocationWhenInUseUsageDescription: Shows where you are and what's nearby.
+        NSLocationAlwaysAndWhenInUseUsageDescription: Keeps your trip and pinned vehicles live on the Lock Screen.
+        UIBackgroundModes: [location, fetch]
+        NSSupportsLiveActivities: true
+        NSSupportsLiveActivitiesFrequentUpdates: true
+        NSAppTransportSecurity:
+          NSExceptionDomains:
+            # OASA's API also answers over HTTPS (used by default); this keeps the
+            # documented plain-HTTP endpoint usable as a fallback.
+            telematics.oasa.gr:
+              NSExceptionAllowsInsecureHTTPLoads: true
+              NSIncludesSubdomains: false
+            localhost:
+              NSExceptionAllowsInsecureHTTPLoads: true
+
+  HyperTransitWidgets:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: Widgets
+      - path: Shared
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: gr.hypertransit.app.widgets
+        PRODUCT_NAME: HyperTransitWidgets
+        TARGETED_DEVICE_FAMILY: "1"
+        GENERATE_INFOPLIST_FILE: NO
+        SKIP_INSTALL: YES
+    info:
+      path: Widgets/Info.plist
+      properties:
+        CFBundleDisplayName: HyperTransit
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+        NSSupportsLiveActivities: true
+
+schemes:
+  HyperTransit:
+    build:
+      targets:
+        HyperTransit: all
+        HyperTransitWidgets: all
+    run:
+      config: Debug
+    archive:
+      config: Release

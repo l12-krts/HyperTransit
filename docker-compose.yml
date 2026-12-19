@@ -1,0 +1,47 @@
+# Portainer stack for the Umbrel Raspberry Pi 5.
+# 1. ./scripts/secrets.sh            → writes .env (never committed)
+# 2. ./motis/prepare.sh              → downloads GTFS + Attica OSM, runs the MOTIS import
+# 3. docker compose up -d            (or paste into Portainer → Stacks, with .env as env file)
+name: hypertransit
+
+services:
+  backend:
+    build: ./backend
+    image: hypertransit-backend:latest
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      MOTIS_URL: http://motis:8080
+      DATA_DIR: /data
+    volumes:
+      - backend-data:/data
+    ports:
+      - "3480:3000"
+    depends_on:
+      - motis
+
+  motis:
+    image: ghcr.io/motis-project/motis:latest
+    restart: unless-stopped
+    # ./motis holds config.yml, input/ and the imported data/ (built by motis/prepare.sh).
+    working_dir: /work
+    command: ["/motis", "server", "/work/data"]
+    user: "${UID:-1000}:${GID:-1000}"
+    volumes:
+      - ./motis:/work
+    expose:
+      - "8080"
+
+  # Optional: public HTTPS without opening router ports. Needs CLOUDFLARE_TUNNEL_TOKEN in .env.
+  tunnel:
+    image: cloudflare/cloudflared:latest
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${CLOUDFLARE_TUNNEL_TOKEN:-}
+    profiles: ["tunnel"]
+    depends_on:
+      - backend
+
+volumes:
+  backend-data:

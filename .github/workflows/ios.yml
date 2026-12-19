@@ -1,0 +1,109 @@
+name: iOS unsigned IPA
+
+on:
+  push:
+    branches: [main]
+    paths: ["ios/**", ".github/workflows/ios.yml"]
+    tags: ["v*"]
+  workflow_dispatch:
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: ios
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Select Xcode 26
+        run: sudo xcode-select -s "$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)"
+
+      - name: Install XcodeGen
+        run: brew install xcodegen xcbeautify
+
+      - name: Write Secrets.xcconfig from repository secrets
+        env:
+          MAPBOX_PUBLIC_TOKEN: ${{ secrets.MAPBOX_PUBLIC_TOKEN }}
+          GOOGLE_IOS_CLIENT_ID: ${{ secrets.GOOGLE_IOS_CLIENT_ID }}
+          BACKEND_URL: ${{ secrets.BACKEND_URL }}
+        run: |
+          reversed="com.googleusercontent.apps.${GOOGLE_IOS_CLIENT_ID%.apps.googleusercontent.com}"
+          # xcconfig treats // as a comment; escape the URL scheme separator.
+          backend="${BACKEND_URL//\/\//\/\$()\/}"
+          umask 077
+          {
+            echo "MAPBOX_PUBLIC_TOKEN = $MAPBOX_PUBLIC_TOKEN"
+            echo "GOOGLE_IOS_CLIENT_ID = $GOOGLE_IOS_CLIENT_ID"
+            echo "GOOGLE_REVERSED_CLIENT_ID = $reversed"
+            echo "BACKEND_URL = $backend"
+          } > Config/Secrets.xcconfig
+
+      - name: Generate Xcode project
+        run: xcodegen generate
+
+      - name: Resolve packages
+        run: xcodebuild -resolvePackageDependencies -project HyperTransit.xcodeproj -scheme HyperTransit
+
+      - name: Build (unsigned)
+        run: |
+          set -o pipefail
+          xcodebuild build \
+            -project HyperTransit.xcodeproj \
+            -scheme HyperTransit \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            | tee build.log | xcbeautify || (tail -200 build.log; exit 1)
+
+      - name: Package IPA
+        run: |
+          mkdir -p Payload
+          cp -R build/Build/Products/Release-iphoneos/HyperTransit.app Payload/
+          zip -qry HyperTransit-unsigned.ipa Payload
+          ls -lh HyperTransit-unsigned.ipa
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: HyperTransit-unsigned-ipa
+          path: ios/HyperTransit-unsigned.ipa
+          retention-days: 30
+
+      - name: Attach to release (tags)
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: ios/HyperTransit-unsigned.ipa
+
+  # A simulator build catches compile errors without needing device SDK quirks.
+  simulator:
+    runs-on: macos-26
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: ios
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo xcode-select -s "$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)"
+      - run: brew install xcodegen xcbeautify && xcodegen generate
+      - name: Build for iOS Simulator (x86_64 + arm64, for x86sim)
+        run: |
+          set -o pipefail
+          xcodebuild build \
+            -project HyperTransit.xcodeproj -scheme HyperTransit -configuration Debug \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build ARCHS="arm64 x86_64" ONLY_ACTIVE_ARCH=NO \
+            CODE_SIGNING_ALLOWED=NO | tee build.log | xcbeautify || (tail -200 build.log; exit 1)
+          cd build/Build/Products/Debug-iphonesimulator && zip -qry ../../../../HyperTransit-simulator.zip HyperTransit.app
+      - uses: actions/upload-artifact@v4
+        with:
+          name: HyperTransit-simulator-app
+          path: ios/HyperTransit-simulator.zip
+          retention-days: 14

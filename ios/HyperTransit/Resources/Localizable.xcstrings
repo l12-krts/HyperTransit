@@ -1,0 +1,1636 @@
+{
+  "sourceLanguage": "en",
+  "version": "1.0",
+  "strings": {
+    "%lld bikes · %lld docks": {
+      "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld ποδήλατα · %lld θέσεις"
+          }
+        }
+      }
+    },
+    "%lld escalators": {
+      "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld κυλιόμενες"
+          }
+        }
+      }
+    },
+    "%lld h %lld min": {
+      "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld ώ %lld′"
+          }
+        }
+      }
+    },
+    "%lld lifts": {
+      "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld ανελκυστήρες"
+          }
+        }
+      }
+    },
+    "%lld min": {
+      "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld′"
+          }
+        }
+      }
+    },
+    "%lld ticket machines": {
+      "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld μηχανήματα εισιτηρίων"
+          }
+        }
+      }
+    },
+    "3D buildings": {
+      "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Κτίρια 3D"
+          }
+        }
+      }
+    },
+    "About": {
+      "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Πληροφορίες"
+          }
+        }
+      }
+    },
+    "About & data": {
+      "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Πληροφορίες & δεδομένα"
+          }
+        }
+      }
+    },
+    "Access list": {
+      "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Λίστα πρόσβασης"
+          }
+        }
+      }
+    },
+    "Account": {
+      "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Λογαριασμός"
+          }
+        }
+      }
+    },
+    "Add": {
+      "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Προσθήκη"
+          }
+        }
+      }
+    },
+    "Add to Favorites": {
+      "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Στα αγαπημένα"
+          }
+        }
+      }
+    },
+    "Admin": {
+      "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Διαχείριση"
+          }
+        }
+      }
+    },
+    "Alerts": {
+      "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ειδοποιήσεις"
+          }
+        }
+      }
+    },
+    "All lines": {
+      "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Όλες οι γραμμές"
+          }
+        }
+      }
+    },
+    "Allowed": {
+      "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Επιτρέπονται"
+          }
+        }
+      }
+    },
+    "Arrive": {
+      "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Άφιξη"
+          }
+        }
+      }
+    },
+    "Arrive %@": {
+      "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Άφιξη %@"
+          }
+        }
+      }
+    },
+    "Arrive by": {
+      "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Άφιξη έως"
+          }
+        }
+      }
+    },
+    "Ask the admin to add your email": {
+      "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ζητήστε από τον διαχειριστή να σας προσθέσει"
+          }
+        }
+      }
+    },
+    "Athens, live.": {
+      "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Η Αθήνα, ζωντανά."
+          }
+        }
+      }
+    },
+    "Automatic": {
+      "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Αυτόματο"
+          }
+        }
+      }
+    },
+    "Automatic follows the sun in Athens": {
+      "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Το αυτόματο ακολουθεί τον ήλιο"
+          }
+        }
+      }
+    },
+    "Backup planner — filters may not apply": {
+      "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Εφεδρικός σχεδιασμός — χωρίς φίλτρα"
+          }
+        }
+      }
+    },
+    "Board %@": {
+      "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Επιβίβαση %@"
+          }
+        }
+      }
+    },
+    "Bus": {
+      "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Λεωφορείο"
+          }
+        }
+      }
+    },
+    "Bus stops": {
+      "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Στάσεις λεωφορείων"
+          }
+        }
+      }
+    },
+    "Cancel": {
+      "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ακύρωση"
+          }
+        }
+      }
+    },
+    "Choose": {
+      "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Επιλογή"
+          }
+        }
+      }
+    },
+    "Choose destination": {
+      "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Επιλέξτε προορισμό"
+          }
+        }
+      }
+    },
+    "Clear": {
+      "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Καθαρισμός"
+          }
+        }
+      }
+    },
+    "Close": {
+      "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Κλείσιμο"
+          }
+        }
+      }
+    },
+    "Connections": {
+      "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ανταποκρίσεις"
+          }
+        }
+      }
+    },
+    "Continue with Google": {
+      "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Συνέχεια με Google"
+          }
+        }
+      }
+    },
+    "Couldn't load line": {
+      "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Η γραμμή δεν φορτώθηκε"
+          }
+        }
+      }
+    },
+    "Data": {
+      "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Δεδομένα"
+          }
+        }
+      }
+    },
+    "Dawn": {
+      "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Αυγή"
+          }
+        }
+      }
+    },
+    "Day": {
+      "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ημέρα"
+          }
+        }
+      }
+    },
+    "Delete": {
+      "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Διαγραφή"
+          }
+        }
+      }
+    },
+    "Depart at": {
+      "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Αναχώρηση στις"
+          }
+        }
+      }
+    },
+    "Departures": {
+      "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Αναχωρήσεις"
+          }
+        }
+      }
+    },
+    "Destination": {
+      "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Προορισμός"
+          }
+        }
+      }
+    },
+    "Details come from OpenStreetMap": {
+      "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Στοιχεία από το OpenStreetMap"
+          }
+        }
+      }
+    },
+    "Direction": {
+      "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Κατεύθυνση"
+          }
+        }
+      }
+    },
+    "Directions": {
+      "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Οδηγίες"
+          }
+        }
+      }
+    },
+    "Dropped pin": {
+      "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Καρφίτσα"
+          }
+        }
+      }
+    },
+    "Dusk": {
+      "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Σούρουπο"
+          }
+        }
+      }
+    },
+    "End": {
+      "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Τέλος"
+          }
+        }
+      }
+    },
+    "Exit": {
+      "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Έξοδος"
+          }
+        }
+      }
+    },
+    "Exit %@": {
+      "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Έξοδος %@"
+          }
+        }
+      }
+    },
+    "Exits & accessibility": {
+      "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Έξοδοι & προσβασιμότητα"
+          }
+        }
+      }
+    },
+    "Expanded": {
+      "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ανεπτυγμένο"
+          }
+        }
+      }
+    },
+    "Facilities": {
+      "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Παροχές"
+          }
+        }
+      }
+    },
+    "Fares": {
+      "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Κόμιστρα"
+          }
+        }
+      }
+    },
+    "Favorite": {
+      "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Αγαπημένο"
+          }
+        }
+      }
+    },
+    "Favorites": {
+      "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Αγαπημένα"
+          }
+        }
+      }
+    },
+    "Find ticket points": {
+      "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Σημεία έκδοσης εισιτηρίων"
+          }
+        }
+      }
+    },
+    "From": {
+      "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Από"
+          }
+        }
+      }
+    },
+    "GPS": {
+      "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GPS"
+          }
+        }
+      }
+    },
+    "Get off at %@": {
+      "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Αποβίβαση στη στάση %@"
+          }
+        }
+      }
+    },
+    "Google didn't return an identity": {
+      "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Η Google δεν επέστρεψε ταυτότητα"
+          }
+        }
+      }
+    },
+    "Google sign-in isn't configured": {
+      "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Η σύνδεση Google δεν έχει ρυθμιστεί"
+          }
+        }
+      }
+    },
+    "Home": {
+      "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Σπίτι"
+          }
+        }
+      }
+    },
+    "Indoor": {
+      "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Εσωτερικό"
+          }
+        }
+      }
+    },
+    "Indoor data from OpenStreetMap contributors": {
+      "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Δεδομένα εσωτερικού από το OpenStreetMap"
+          }
+        }
+      }
+    },
+    "Invite only": {
+      "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Μόνο με πρόσκληση"
+          }
+        }
+      }
+    },
+    "Language": {
+      "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Γλώσσα"
+          }
+        }
+      }
+    },
+    "Leave now": {
+      "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Τώρα"
+          }
+        }
+      }
+    },
+    "Leaves %@": {
+      "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Φεύγει %@"
+          }
+        }
+      }
+    },
+    "Lift": {
+      "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ανελκυστήρας"
+          }
+        }
+      }
+    },
+    "Limited access": {
+      "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Περιορισμένη πρόσβαση"
+          }
+        }
+      }
+    },
+    "Line number or name": {
+      "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Αριθμός ή όνομα γραμμής"
+          }
+        }
+      }
+    },
+    "Lines": {
+      "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Γραμμές"
+          }
+        }
+      }
+    },
+    "Live": {
+      "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ζωντανά"
+          }
+        }
+      }
+    },
+    "Live Activities": {
+      "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ζωντανές Δραστηριότητες"
+          }
+        }
+      }
+    },
+    "Live GPS": {
+      "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ζωντανό GPS"
+          }
+        }
+      }
+    },
+    "Live uses more battery than Timeline": {
+      "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Το ζωντανό καταναλώνει περισσότερη μπαταρία"
+          }
+        }
+      }
+    },
+    "Map layers": {
+      "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Επίπεδα χάρτη"
+          }
+        }
+      }
+    },
+    "Map lighting": {
+      "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Φωτισμός χάρτη"
+          }
+        }
+      }
+    },
+    "Metro": {
+      "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Μετρό"
+          }
+        }
+      }
+    },
+    "Metro positions are estimated from timetables": {
+      "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Οι θέσεις του μετρό εκτιμώνται από δρομολόγια"
+          }
+        }
+      }
+    },
+    "Mode": {
+      "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Μέσο"
+          }
+        }
+      }
+    },
+    "More": {
+      "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Περισσότερα"
+          }
+        }
+      }
+    },
+    "More info": {
+      "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Περισσότερα"
+          }
+        }
+      }
+    },
+    "Municipal": {
+      "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Δημοτικά"
+          }
+        }
+      }
+    },
+    "Municipal data is being collected": {
+      "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Τα δημοτικά δεδομένα συλλέγονται"
+          }
+        }
+      }
+    },
+    "My Location": {
+      "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Η τοποθεσία μου"
+          }
+        }
+      }
+    },
+    "My location": {
+      "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Η τοποθεσία μου"
+          }
+        }
+      }
+    },
+    "Nearby": {
+      "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Κοντά"
+          }
+        }
+      }
+    },
+    "Nearest stops": {
+      "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Κοντινότερες στάσεις"
+          }
+        }
+      }
+    },
+    "Night": {
+      "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Νύχτα"
+          }
+        }
+      }
+    },
+    "No alerts": {
+      "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Καμία ειδοποίηση"
+          }
+        }
+      }
+    },
+    "No departures in the next 90 min": {
+      "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Καμία αναχώρηση τα επόμενα 90′"
+          }
+        }
+      }
+    },
+    "No indoor map": {
+      "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Χωρίς χάρτη εσωτερικού"
+          }
+        }
+      }
+    },
+    "No lines": {
+      "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Καμία γραμμή"
+          }
+        }
+      }
+    },
+    "No live GPS for this line": {
+      "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Χωρίς ζωντανό GPS σε αυτή τη γραμμή"
+          }
+        }
+      }
+    },
+    "No municipal lines yet": {
+      "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Δεν υπάρχουν ακόμη δημοτικές γραμμές"
+          }
+        }
+      }
+    },
+    "No routes found": {
+      "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Δεν βρέθηκαν διαδρομές"
+          }
+        }
+      }
+    },
+    "No stops within walking distance": {
+      "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Καμία στάση σε απόσταση περπατήματος"
+          }
+        }
+      }
+    },
+    "No vehicles running": {
+      "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Κανένα όχημα σε κίνηση"
+          }
+        }
+      }
+    },
+    "Not accessible": {
+      "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Μη προσβάσιμο"
+          }
+        }
+      }
+    },
+    "OpenStreetMap has no indoor data here yet": {
+      "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Το OpenStreetMap δεν έχει ακόμη δεδομένα εδώ"
+          }
+        }
+      }
+    },
+    "Pin to Dynamic Island": {
+      "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Καρφίτσωμα στο Dynamic Island"
+          }
+        }
+      }
+    },
+    "Places": {
+      "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Μέρη"
+          }
+        }
+      }
+    },
+    "Plan a trip": {
+      "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Σχεδιασμός διαδρομής"
+          }
+        }
+      }
+    },
+    "Positions estimated from the timetable": {
+      "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Θέσεις εκτιμώμενες από τα δρομολόγια"
+          }
+        }
+      }
+    },
+    "Recents": {
+      "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Πρόσφατα"
+          }
+        }
+      }
+    },
+    "Remove": {
+      "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Αφαίρεση"
+          }
+        }
+      }
+    },
+    "Ride": {
+      "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Διαδρομή"
+          }
+        }
+      }
+    },
+    "Ride a nextbike to %@": {
+      "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Με nextbike ως %@"
+          }
+        }
+      }
+    },
+    "Ride shared bikes to or from stops": {
+      "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Κοινόχρηστα ποδήλατα προς ή από στάσεις"
+          }
+        }
+      }
+    },
+    "Routes": {
+      "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Διαδρομές"
+          }
+        }
+      }
+    },
+    "Save": {
+      "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Αποθήκευση"
+          }
+        }
+      }
+    },
+    "Save places from search": {
+      "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Αποθηκεύστε μέρη από την αναζήτηση"
+          }
+        }
+      }
+    },
+    "Schedule": {
+      "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Προγραμματισμός"
+          }
+        }
+      }
+    },
+    "Scheduled": {
+      "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Προγραμματισμένο"
+          }
+        }
+      }
+    },
+    "Scheduled estimate": {
+      "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Εκτίμηση δρομολογίου"
+          }
+        }
+      }
+    },
+    "Search": {
+      "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Αναζήτηση"
+          }
+        }
+      }
+    },
+    "Search stations, lines, places": {
+      "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Σταθμοί, γραμμές, μέρη"
+          }
+        }
+      }
+    },
+    "See all": {
+      "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Όλα"
+          }
+        }
+      }
+    },
+    "Service alerts": {
+      "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ειδοποιήσεις δικτύου"
+          }
+        }
+      }
+    },
+    "Session expired": {
+      "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Η σύνδεση έληξε"
+          }
+        }
+      }
+    },
+    "Set as Home": {
+      "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ορισμός ως Σπίτι"
+          }
+        }
+      }
+    },
+    "Set as Work": {
+      "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ορισμός ως Εργασία"
+          }
+        }
+      }
+    },
+    "Settings": {
+      "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ρυθμίσεις"
+          }
+        }
+      }
+    },
+    "Sign out": {
+      "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Αποσύνδεση"
+          }
+        }
+      }
+    },
+    "Sign-in failed": {
+      "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Η σύνδεση απέτυχε"
+          }
+        }
+      }
+    },
+    "Start": {
+      "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Έναρξη"
+          }
+        }
+      }
+    },
+    "Start shows directions on the Lock Screen": {
+      "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Η έναρξη δείχνει οδηγίες στην οθόνη κλειδώματος"
+          }
+        }
+      }
+    },
+    "Stations": {
+      "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Σταθμοί"
+          }
+        }
+      }
+    },
+    "Stop %@": {
+      "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Στάση %@"
+          }
+        }
+      }
+    },
+    "Stops": {
+      "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Στάσεις"
+          }
+        }
+      }
+    },
+    "Suburban": {
+      "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Προαστιακός"
+          }
+        }
+      }
+    },
+    "Swap": {
+      "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Αντιστροφή"
+          }
+        }
+      }
+    },
+    "This account isn't on the access list": {
+      "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ο λογαριασμός δεν είναι στη λίστα πρόσβασης"
+          }
+        }
+      }
+    },
+    "Tickets": {
+      "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Εισιτήρια"
+          }
+        }
+      }
+    },
+    "Tickets & lifts": {
+      "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Εισιτήρια & ανελκυστήρες"
+          }
+        }
+      }
+    },
+    "Time": {
+      "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ώρα"
+          }
+        }
+      }
+    },
+    "Timeline": {
+      "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Χρονολόγιο"
+          }
+        }
+      }
+    },
+    "Timetable": {
+      "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Δρομολόγιο"
+          }
+        }
+      }
+    },
+    "To": {
+      "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Προς"
+          }
+        }
+      }
+    },
+    "Toilets": {
+      "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Τουαλέτες"
+          }
+        }
+      }
+    },
+    "Tools": {
+      "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Εργαλεία"
+          }
+        }
+      }
+    },
+    "Trains": {
+      "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Τρένα"
+          }
+        }
+      }
+    },
+    "Tram": {
+      "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Τραμ"
+          }
+        }
+      }
+    },
+    "Trolley": {
+      "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Τρόλεϊ"
+          }
+        }
+      }
+    },
+    "Type a station, line number or place": {
+      "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Γράψτε σταθμό, γραμμή ή μέρος"
+          }
+        }
+      }
+    },
+    "Unpin": {
+      "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ξεκαρφίτσωμα"
+          }
+        }
+      }
+    },
+    "Vehicles": {
+      "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Οχήματα"
+          }
+        }
+      }
+    },
+    "Version %@": {
+      "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Έκδοση %@"
+          }
+        }
+      }
+    },
+    "Waiting for your location…": {
+      "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Αναμονή για την τοποθεσία σας…"
+          }
+        }
+      }
+    },
+    "Walk to %@": {
+      "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Περπάτημα ως %@"
+          }
+        }
+      }
+    },
+    "Walk to destination": {
+      "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Περπάτημα ως τον προορισμό"
+          }
+        }
+      }
+    },
+    "Wheelchair accessible": {
+      "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Προσβάσιμο με αμαξίδιο"
+          }
+        }
+      }
+    },
+    "When": {
+      "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Πότε"
+          }
+        }
+      }
+    },
+    "Work": {
+      "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Εργασία"
+          }
+        }
+      }
+    },
+    "Your route": {
+      "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Η διαδρομή σας"
+          }
+        }
+      }
+    },
+    "^[%lld stop](inflect: true)": {
+      "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Στάσεις: %lld"
+          }
+        }
+      }
+    },
+    "^[%lld vehicle](inflect: true) live": {
+      "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Οχήματα σε κίνηση: %lld"
+          }
+        }
+      }
+    },
+    "nextbike legs": {
+      "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Τμήματα με nextbike"
+          }
+        }
+      }
+    },
+    "now": {
+      "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "τώρα"
+          }
+        }
+      }
+    },
+    "© OpenStreetMap contributors": {
+      "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "© Συντελεστές OpenStreetMap"
+          }
+        }
+      }
+    }
+  }
+}

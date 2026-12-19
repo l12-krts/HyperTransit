@@ -1,0 +1,72 @@
+# HyperTransit
+
+Athens transit, live: a native SwiftUI iOS app (Liquid Glass, Mapbox) with a self-hosted
+Next.js backend and MOTIS router on a Raspberry Pi 5.
+
+```
+ios/        SwiftUI app + Live Activity widget (XcodeGen: ios/project.yml)
+backend/    Next.js API: auth + whitelist, live vehicles, arrivals, search, indoor, planning
+motis/      MOTIS routing config + data prep (OSY, STASY, OSE GTFS + Attica OSM)
+scripts/    secrets.sh (hidden-input .env writer), push-ci-secrets.sh, fetch-logos.sh
+docs/       DECISIONS.md — everything we agreed on
+```
+
+## 1. Secrets (never committed)
+
+```bash
+./scripts/secrets.sh          # Mapbox pk token, Google iOS OAuth client ID, admin email, backend URL
+./scripts/push-ci-secrets.sh  # copies the iOS build values into GitHub Actions secrets
+```
+
+`.env` and `ios/Config/Secrets.xcconfig` are gitignored. Values are read with echo off and never printed.
+
+**Google OAuth:** create an *iOS* OAuth client in Google Cloud Console (bundle ID `gr.hypertransit.app`).
+The app uses the authorization-code + PKCE flow with the reversed client ID as redirect scheme; the
+backend verifies the ID token and checks the email whitelist. An API key is not needed for sign-in.
+
+## 2. Backend on the Pi (Portainer)
+
+```bash
+./motis/prepare.sh            # downloads GTFS + Attica OSM, runs the MOTIS import (slow on a Pi)
+docker compose up -d          # backend on :3480, MOTIS internal
+docker compose --profile tunnel up -d   # + Cloudflare Tunnel (CLOUDFLARE_TUNNEL_TOKEN in .env)
+```
+
+Or in Portainer: *Stacks → Add stack → Repository*, point at this repo, and load `.env`.
+CI also publishes `ghcr.io/l12-krts/hypertransit-backend:latest` (arm64 + amd64).
+
+| Source | Used for |
+|---|---|
+| OASA Telematics (HTTPS) | live bus/trolley GPS, stop predictions |
+| staseis-rt | line catalog + colors, shapes, metro/tram schedule estimates, alerts, fallback planner |
+| railway.gov.gr stream | live Hellenic Train / Proastiakos GPS |
+| MOTIS (self-hosted) | trip planning with live delays + nextbike |
+| Nominatim (Athens-bounded) | place search — keeps Mapbox to map loads only |
+| Overpass / OSM | place details, photos, station indoor data |
+| growthfund open data | ticket points, card points, Line 1 lifts, STASY GTFS |
+
+## 3. iOS builds (no Mac)
+
+Every push to `main` builds on GitHub's macOS runners:
+
+- **HyperTransit-unsigned-ipa**: sideload with your Apple ID (AltStore / Sideloadly re-sign it).
+- **HyperTransit-simulator-app**: an `.app` for x86sim (`x86sim` → install the .app).
+
+Tag `v0.1.0` to attach the IPA to a GitHub release.
+
+Free Apple ID limits: 7-day signing, no push notifications. Live Activities update locally
+(background location while a trip or pinned vehicle is active; timeline mode in Low Power).
+
+## 4. Logos
+
+`./scripts/fetch-logos.sh` pulls public-domain Metro, Tram, Proastiakos and Hellenic Train SVGs
+from Wikimedia Commons into `Assets.xcassets` as `logo-<mode>`. Until then (and for bus/trolley),
+the map draws placeholders. KTEL and municipal icons are original SVGs.
+
+## Status
+
+- Backend: built and tested against live upstreams.
+- iOS: written against Mapbox Maps 11.37 / iOS 26 APIs but **not yet compiled** (no Mac here) —
+  the first CI run is the compile check.
+- Municipal buses: no public feeds exist; add curated lines under `backend/data/municipal/`.
+- OSE timetable routing needs a Transitland API key (`TRANSITLAND_API_KEY`).
