@@ -22,7 +22,17 @@ JSON
 }
 
 # All four are marked Public domain on Commons (checked 2026-12-19).
-fetch metro       "https://upload.wikimedia.org/wikipedia/commons/6/6b/Athens_transit_icons_-_OASA_Metro.svg"
-fetch tram        "https://upload.wikimedia.org/wikipedia/commons/4/40/Logo_of_the_Athens_Tram_%28icon_only%29.svg"
+# Athens Metro mark: green ring, white disc, dark-blue dot + three strokes (AMEL logo, public domain).
+fetch metro       "https://upload.wikimedia.org/wikipedia/commons/7/78/Logo_of_the_Athens_Metro_Operating_Company_%28AMEL%29.svg"
+# House style: drop the outer dark-blue ring and let the green ring reach the edge.
+python3 - "$A/logo-metro.imageset/logo-metro.svg" <<'PY'
+import re, sys
+p = sys.argv[1]; s = open(p).read()
+s = re.sub(r'\s*<circle fill="#10069F" cx="100" cy="100" r="100"/>', '', s, flags=re.I)
+s = re.sub(r'(<circle fill="#007A33" cx="100" cy="100" r=")95(")', r'\g<1>100\2', s, flags=re.I)
+open(p, "w").write(s)
+PY
+# Tram: the app ships its own green "T" (logo-tram.svg); the official emblem is a pantograph roundel:
+# fetch tram "https://upload.wikimedia.org/wikipedia/commons/4/40/Logo_of_the_Athens_Tram_%28icon_only%29.svg"
 fetch proastiakos "https://upload.wikimedia.org/wikipedia/commons/f/f4/Proastiakos_icon_%28no_text%29.svg"
 fetch ose         "https://upload.wikimedia.org/wikipedia/commons/c/cd/Hellenic_Train_Symbol.svg"

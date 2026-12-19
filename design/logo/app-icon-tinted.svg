@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <defs></defs>
+  <rect width="1024" height="1024" fill="#000000"/>
+  <g transform="translate(512 512) scale(2.9) translate(-128 -128)">  <path d="M64 52 V204 M192 52 V204" fill="none" stroke="#FFFFFF" stroke-width="38" stroke-linecap="round"/>  <path d="M64 128 H100 M156 128 H192" fill="none" stroke="#FFFFFF" stroke-width="38"/>  <path fill="#FFFFFF" fill-rule="evenodd" d="M128 90a38 38 0 1 1 0 76a38 38 0 1 1 0-76Zm0 21a17 17 0 1 0 0 34a17 17 0 1 0 0-34Z"/></g>
+</svg>

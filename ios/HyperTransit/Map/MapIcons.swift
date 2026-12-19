@@ -66,7 +66,7 @@ enum MapIcons {
 
     static func image(for key: String, size: CGFloat) -> UIImage {
         let logos = key.split(separator: "+").compactMap { Logo(rawValue: String($0)) }
-        let overlap: CGFloat = logos.count > 1 ? size * 0.28 : 0
+        let overlap: CGFloat = logos.count > 1 ? size * 0.16 : 0
         let width = size * CGFloat(logos.count) - overlap * CGFloat(max(0, logos.count - 1)) + 4
         let format = UIGraphicsImageRendererFormat()
         format.scale = 3
@@ -85,10 +85,13 @@ enum MapIcons {
         UIBezierPath(roundedRect: rect.insetBy(dx: -1.5, dy: -1.5), cornerRadius: radius + 1.5).fill()
 
         if let custom = UIImage(named: "logo-\(logo.rawValue)") {
-            ctx.saveGState()
-            UIBezierPath(roundedRect: rect, cornerRadius: radius).addClip()
-            custom.draw(in: rect)
-            ctx.restoreGState()
+            // Official artwork comes in any aspect (Proastiakos is wide): aspect-fit on a white tile.
+            UIColor.white.setFill()
+            UIBezierPath(roundedRect: rect, cornerRadius: radius).fill()
+            let size = custom.size
+            let scale = min(rect.width / max(size.width, 1), rect.height / max(size.height, 1))
+            let w = size.width * scale, h = size.height * scale
+            custom.draw(in: CGRect(x: rect.midX - w / 2, y: rect.midY - h / 2, width: w, height: h))
             return
         }
 
