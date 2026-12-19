@@ -32,7 +32,7 @@ struct ItineraryDetailView: View {
                         Haptics.success()
                     }
                 } label: {
-                    Label(isActive ? "End" : "Start", systemImage: isActive ? "stop.fill" : "location.north.line.fill")
+                    Label(isActive ? LocalizedStringKey("End") : LocalizedStringKey("Start"), systemImage: isActive ? "stop.fill" : "location.north.line.fill")
                         .font(.headline)
                         .frame(maxWidth: .infinity, minHeight: 48)
                         .contentTransition(.symbolEffect(.replace))

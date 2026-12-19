@@ -100,7 +100,7 @@ struct PlaceSheet: View {
     private func detailRow(_ symbol: String, _ text: String, action: (() -> Void)? = nil) -> some View {
         CardRow { action?() } content: {
             Image(systemName: symbol).frame(width: 28).foregroundStyle(.tint)
-            Text(text).font(.subheadline).foregroundStyle(action == nil ? .primary : Color.accentColor)
+            Text(text).font(.subheadline).foregroundStyle(action == nil ? Color.primary : Color.accentColor)
             Spacer(minLength: 0)
         }
         .disabled(action == nil)

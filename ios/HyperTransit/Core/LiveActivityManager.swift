@@ -14,7 +14,7 @@ final class LiveActivityManager {
     private var tripTask: Task<Void, Never>?
     private var vehicleTask: Task<Void, Never>?
 
-    weak var location: LocationService?
+    @ObservationIgnored weak var location: LocationService?
     var mode: LiveActivityMode {
         LiveActivityMode(rawValue: UserDefaults.standard.string(forKey: SettingsKey.liveActivityMode) ?? "") ?? .automatic
     }

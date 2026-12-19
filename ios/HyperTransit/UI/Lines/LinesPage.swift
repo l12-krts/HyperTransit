@@ -31,7 +31,7 @@ struct LinesPage: View {
 
             if lines.isEmpty {
                 ContentUnavailableView {
-                    Label(mode == .municipal ? "No municipal lines yet" : "No lines", systemImage: mode.symbol)
+                    Label(mode == .municipal ? LocalizedStringKey("No municipal lines yet") : LocalizedStringKey("No lines"), systemImage: mode.symbol)
                 } description: {
                     if mode == .municipal { Text("Municipal data is being collected") }
                 }

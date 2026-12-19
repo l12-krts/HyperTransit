@@ -30,9 +30,9 @@ struct TransitMapView: View {
                 Puck2D(bearing: .heading)
                     .showsAccuracyRing(true)
 
-                StyleImage(id: MapImages.vehicleArrow.id, image: MapImages.vehicleArrow.image, sdf: true)
-                StyleImage(id: MapImages.bike.id, image: MapImages.bike.image, sdf: true)
-                StyleImage(id: MapImages.ticket.id, image: MapImages.ticket.image, sdf: true)
+                MapImages.vehicleArrow
+                MapImages.bike
+                MapImages.ticket
 
                 networkLayers
                 busStopLayers
@@ -243,7 +243,7 @@ struct TransitMapView: View {
         SymbolLayer(id: "bike-glyphs", source: "bikes")
             .slot(.top)
             .minZoom(12)
-            .iconImage(MapImages.bike.id)
+            .iconImage("bike-glyph")
             .iconColor(.white)
             .iconAllowOverlap(true)
     }
@@ -261,7 +261,7 @@ struct TransitMapView: View {
         SymbolLayer(id: "ticket-glyphs", source: "tickets")
             .slot(.top)
             .minZoom(13)
-            .iconImage(MapImages.ticket.id)
+            .iconImage("ticket-glyph")
             .iconColor(.white)
             .iconSize(0.8)
             .iconAllowOverlap(true)
@@ -282,7 +282,7 @@ struct TransitMapView: View {
         SymbolLayer(id: "vehicle-arrow", source: "vehicles")
             .slot(.top)
             .minZoom(12)
-            .iconImage(MapImages.vehicleArrow.id)
+            .iconImage("vehicle-arrow")
             .iconColor(Exp(.switchCase) { Exp(.get) { "gps" }; Exp(.get) { "text" }; Exp(.get) { "color" } })
             .iconSize(Exp(.interpolate) { Exp(.linear); Exp(.zoom); 12; 0.45; 17; 0.75 })
             .iconRotate(Exp(.get) { "bearing" })
