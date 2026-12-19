@@ -32,7 +32,7 @@ s = re.sub(r'\s*<circle fill="#10069F" cx="100" cy="100" r="100"/>', '', s, flag
 s = re.sub(r'(<circle fill="#007A33" cx="100" cy="100" r=")95(")', r'\g<1>100\2', s, flags=re.I)
 open(p, "w").write(s)
 PY
-# Tram: the app ships its own green "T" (logo-tram.svg); the official emblem is a pantograph roundel:
-# fetch tram "https://upload.wikimedia.org/wikipedia/commons/4/40/Logo_of_the_Athens_Tram_%28icon_only%29.svg"
+# Tram: official Athens Tram emblem (green roundel with the pantograph).
+fetch tram        "https://upload.wikimedia.org/wikipedia/commons/4/40/Logo_of_the_Athens_Tram_%28icon_only%29.svg"
 fetch proastiakos "https://upload.wikimedia.org/wikipedia/commons/f/f4/Proastiakos_icon_%28no_text%29.svg"
 fetch ose         "https://upload.wikimedia.org/wikipedia/commons/c/cd/Hellenic_Train_Symbol.svg"
