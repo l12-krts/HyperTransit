@@ -1,0 +1,86 @@
+# HyperTransit — Portainer stack (Umbrel / Raspberry Pi 5)
+#
+# Paste into Portainer → Stacks → Add stack → Web editor, then fill these in the
+# "Environment variables" section below the editor (never commit them):
+#   TS_AUTHKEY            Tailscale auth key (admin console → Settings → Keys)
+#   ADMIN_EMAIL           your Google account email (whitelist owner)
+#   GOOGLE_IOS_CLIENT_ID  …apps.googleusercontent.com
+#   SESSION_SECRET        long random string: openssl rand -hex 32
+#
+# Result: a NEW tailnet device called "hypertransit", with Funnel serving only this
+# backend at https://hypertransit.<your-tailnet>.ts.net. Umbrel itself and its
+# Tailscale app are not touched or exposed.
+#
+# The backend image is private (built by the repo's Backend workflow): add ghcr.io in
+# Portainer → Registries with your GitHub username and a token with read:packages.
+
+name: hypertransit
+
+services:
+  backend:
+    image: ghcr.io/l12-krts/hypertransit-backend:latest
+    restart: unless-stopped
+    environment:
+      ADMIN_EMAIL: ${ADMIN_EMAIL:?set ADMIN_EMAIL}
+      GOOGLE_IOS_CLIENT_ID: ${GOOGLE_IOS_CLIENT_ID:?set GOOGLE_IOS_CLIENT_ID}
+      SESSION_SECRET: ${SESSION_SECRET:?set SESSION_SECRET}
+      DATA_DIR: /data
+      # Optional self-hosted router; without it trip planning falls back to staseis.
+      MOTIS_URL: ${MOTIS_URL:-http://motis:8080}
+    volumes:
+      - backend-data:/data
+    ports:
+      # LAN access (http://umbrel.local:3480). Remove to keep it Funnel-only.
+      - "3480:3000"
+
+  # Own tailnet node in userspace mode: no /dev/net/tun, no host networking,
+  # so it cannot clash with the Umbrel Tailscale app.
+  tailscale:
+    image: tailscale/tailscale:latest
+    hostname: hypertransit
+    restart: unless-stopped
+    depends_on:
+      - backend
+    environment:
+      TS_AUTHKEY: ${TS_AUTHKEY:?set TS_AUTHKEY}
+      TS_HOSTNAME: hypertransit
+      TS_STATE_DIR: /var/lib/tailscale
+      TS_USERSPACE: "true"
+      TS_SERVE_CONFIG: /config/serve.json
+      # The key is only needed on first start; the node identity lives in ts-state.
+      TS_AUTH_ONCE: "true"
+    volumes:
+      - ts-state:/var/lib/tailscale
+    # Writes the Funnel config (HTTPS 443 → backend:3000), then starts Tailscale.
+    # containerboot fills in ${TS_CERT_DOMAIN} (hypertransit.<tailnet>.ts.net) itself.
+    entrypoint:
+      - /bin/sh
+      - -c
+      - |
+        mkdir -p /config
+        cat > /config/serve.json <<'EOF'
+        {
+          "TCP": { "443": { "HTTPS": true } },
+          "Web": {
+            "$${TS_CERT_DOMAIN}:443": {
+              "Handlers": { "/": { "Proxy": "http://backend:3000" } }
+            }
+          },
+          "AllowFunnel": { "$${TS_CERT_DOMAIN}:443": true }
+        }
+        EOF
+        exec /usr/local/bin/containerboot
+
+  # MOTIS needs its data prepared first (motis/prepare.sh on the Pi). Uncomment and
+  # point the path at that folder to enable it.
+  # motis:
+  #   image: ghcr.io/motis-project/motis:latest
+  #   restart: unless-stopped
+  #   working_dir: /work
+  #   command: ["/motis", "server", "/work/data"]
+  #   volumes:
+  #     - /home/umbrel/hypertransit/motis:/work
+
+volumes:
+  backend-data:
+  ts-state:
