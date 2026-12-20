@@ -60,6 +60,58 @@ enum MapIcons {
             let isStop = stopKinds.contains(key)
             try? map.addImage(image(for: key, size: isStop ? 18 : 22), id: "icon-\(key)")
         }
+        for kind in posKinds {
+            try? map.addImage(posImage(kind), id: "pos-\(kind)")
+        }
+    }
+
+    @MainActor private static var imageCache: [String: UIImage] = [:]
+
+    /// Same artwork as the map layers, for SwiftUI markers (the selected station).
+    @MainActor static func cachedImage(for key: String, size: CGFloat) -> UIImage {
+        let k = "\(key)@\(size)"
+        if let hit = imageCache[k] { return hit }
+        let img = image(for: key, size: size)
+        imageCache[k] = img
+        return img
+    }
+
+    /// Logo stack for a rail station that is not part of the network clusters.
+    static func railKey(for stop: Stop) -> String {
+        var logos: [String] = []
+        if stop.modes.contains(.suburban) { logos.append(Logo.proastiakos.rawValue) }
+        if stop.modes.contains(.metro) { logos.append(Logo.metro.rawValue) }
+        if stop.modes.contains(.tram) { logos.append(Logo.tram.rawValue) }
+        return logos.isEmpty ? Logo.metro.rawValue : logos.joined(separator: "+")
+    }
+
+    // MARK: Ticket points
+
+    /// Point-of-service kinds from `/api/pos`.
+    static let posKinds = ["ticket", "card", "elevator"]
+
+    /// A colored disc with a white glyph: orange ticket sales, purple personal-card issuing,
+    /// light blue lifts.
+    private static func posImage(_ kind: String) -> UIImage {
+        let (color, symbol): (UIColor, String) = switch kind {
+        case "card": (UIColor(red: 0.69, green: 0.32, blue: 0.87, alpha: 1), "person.text.rectangle.fill")
+        case "elevator": (UIColor(red: 0.35, green: 0.78, blue: 0.98, alpha: 1), "arrow.up.arrow.down")
+        default: (UIColor(red: 1.0, green: 0.58, blue: 0.0, alpha: 1), "ticket.fill")
+        }
+        let d: CGFloat = 20
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 3
+        return UIGraphicsImageRenderer(size: CGSize(width: d, height: d), format: format).image { _ in
+            UIColor.white.setFill()
+            UIBezierPath(ovalIn: CGRect(x: 0, y: 0, width: d, height: d)).fill()
+            color.setFill()
+            UIBezierPath(ovalIn: CGRect(x: 2, y: 2, width: d - 4, height: d - 4)).fill()
+            let cfg = UIImage.SymbolConfiguration(pointSize: 9, weight: .bold)
+            if let sym = UIImage(systemName: symbol, withConfiguration: cfg)?.withTintColor(.white, renderingMode: .alwaysOriginal) {
+                let sz = sym.size
+                sym.draw(in: CGRect(x: (d - sz.width) / 2, y: (d - sz.height) / 2, width: sz.width, height: sz.height))
+            }
+        }
     }
 
     // MARK: Drawing

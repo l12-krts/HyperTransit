@@ -18,6 +18,7 @@ struct GlassIconButton: View {
                 .font(.system(size: size * 0.38, weight: .semibold))
                 .frame(width: size, height: size)
                 .contentShape(.circle)
+                .contentTransition(.symbolEffect(.replace))
         }
         .buttonStyle(.plain)
         .glassEffect(.regular.interactive(), in: .circle)

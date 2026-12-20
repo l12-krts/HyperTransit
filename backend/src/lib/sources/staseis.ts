@@ -2,6 +2,8 @@
 // patterns + shapes, stop index, STASY metro/tram schedule-estimated positions, Proastiakos,
 // alerts, and a MOTIS-backed planner we use as a fallback.
 
+import { readFile } from "node:fs/promises";
+import path from "node:path";
 import { cached } from "../cache";
 import { env } from "../env";
 import { fetchJson } from "../http";
@@ -54,6 +56,7 @@ interface SArrival {
   scheduled_at: number | null;
   delay_s: number | null;
   source: string;
+  run?: string | null; // "proastiakos:run:4224:2026-12-20" — the middle part is the train number
   vehicle: string | null;
   platform: string | null;
   status: string;
@@ -111,14 +114,42 @@ export function mapVehicle(v: SVehicle): Vehicle {
   };
 }
 
+/** Proastiakos lines missing upstream (A2), built by scripts/build-proastiakos.mjs. */
+interface ExtraLine extends LineDetail {
+  trainNumbers: string[];
+  headsigns: string[];
+}
+
+let extrasLoad: Promise<ExtraLine[]> | null = null;
+function extras(): Promise<ExtraLine[]> {
+  extrasLoad ??= readFile(path.join(process.cwd(), "data", "proastiakos-extra.json"), "utf8")
+    .then((t) => (JSON.parse(t) as { lines: ExtraLine[] }).lines)
+    .catch((err) => {
+      console.warn("proastiakos-extra.json:", (err as Error).message);
+      return [];
+    });
+  return extrasLoad;
+}
+
+/** Which extra line a Proastiakos train belongs to, from its train number ("proastiakos:2205" → A2). */
+async function extraLineForTrain(vehicleId: string | null, label?: string | null): Promise<string | null> {
+  const n = label ?? vehicleId?.split(":").pop();
+  if (!n) return null;
+  return (await extras()).find((x) => x.trainNumbers.includes(n))?.line.id ?? null;
+}
+
 export function lines(): Promise<Line[]> {
   return cached("staseis:lines", 6 * 3600_000, async () => {
     const d = await fetchJson<{ lines: SLine[] }>(`${base()}/v2/lines`);
-    return d.lines.map(mapLine);
+    const core = d.lines.map(mapLine);
+    const have = new Set(core.map((l) => l.id));
+    return [...core, ...(await extras()).map((x) => x.line).filter((l) => !have.has(l.id))];
   });
 }
 
-export function lineDetail(id: string): Promise<LineDetail> {
+export async function lineDetail(id: string): Promise<LineDetail> {
+  const extra = (await extras()).find((x) => x.line.id === id);
+  if (extra) return { line: extra.line, patterns: extra.patterns, stops: extra.stops };
   return cached(`staseis:line:${id}`, 6 * 3600_000, async () => {
     const d = await fetchJson<{
       line: SLine;
@@ -146,6 +177,11 @@ export function allStops(): Promise<Stop[]> {
       `${base()}/v2/stops`,
       { timeoutMs: 30_000 },
     );
+    // Stations on the extra Proastiakos lines list them too.
+    const extraLines = new Map<string, string[]>();
+    for (const x of await extras()) {
+      for (const sid of Object.keys(x.stops)) extraLines.set(sid, [...(extraLines.get(sid) ?? []), x.line.id]);
+    }
     return d.stops.map(([id, name, lat, lon, modes, ls]) => ({
       id,
       name,
@@ -154,7 +190,7 @@ export function allStops(): Promise<Stop[]> {
       lat,
       lon,
       modes: modes.map(toMode),
-      lines: ls,
+      lines: [...new Set([...ls, ...(extraLines.get(id) ?? [])])],
     }));
   });
 }
@@ -164,9 +200,22 @@ export function stopDetail(id: string): Promise<{ stop: Stop | null; arrivals: A
     const d = await fetchJson<{ stop?: SStop; arrivals?: SArrival[] }>(
       `${base()}/v2/stops/${encodeURIComponent(id)}`,
     );
+    const arrivals = await Promise.all(
+      (d.arrivals ?? []).map(async (a) => ({
+        ...a,
+        // Upstream files A2 trains under A1; their train numbers say otherwise.
+        line: a.line.startsWith("proastiakos:")
+          ? ((await extraLineForTrain(a.vehicle, a.run?.split(":")[2])) ?? a.line)
+          : a.line,
+      })),
+    );
+    const stop = d.stop ? mapStop(d.stop) : null;
+    if (stop) {
+      for (const x of await extras()) if (x.stops[stop.id] && !stop.lines.includes(x.line.id)) stop.lines.push(x.line.id);
+    }
     return {
-      stop: d.stop ? mapStop(d.stop) : null,
-      arrivals: (d.arrivals ?? []).map((a) => ({
+      stop,
+      arrivals: arrivals.map((a) => ({
         line: a.line,
         stop: a.stop,
         headsign: a.headsign,
@@ -192,8 +241,14 @@ function vehiclesFrom(path: string, ttl: number): Promise<VehiclesResponse> {
 
 /** Metro + tram: schedule-estimated (STASY emits no live GPS). */
 export const railVehicles = () => vehiclesFrom("/v2/vehicles/rail", 10_000);
-/** Proastiakos: GPS where available. */
-export const suburbanVehicles = () => vehiclesFrom("/v2/vehicles/suburban", 5_000);
+/** Proastiakos: GPS where available. A2 trains come filed under A1; their train numbers re-file them. */
+export async function suburbanVehicles(): Promise<VehiclesResponse> {
+  const r = await vehiclesFrom("/v2/vehicles/suburban", 5_000);
+  const vehicles = await Promise.all(
+    r.vehicles.map(async (v) => ({ ...v, line: (await extraLineForTrain(v.id, v.label)) ?? v.line })),
+  );
+  return { ...r, vehicles };
+}
 /** Any line, used as a fallback for OASA when the telematics API is down. */
 export const lineVehicles = (id: string) => vehiclesFrom(`/v2/lines/${encodeURIComponent(id)}/vehicles`, 10_000);
 

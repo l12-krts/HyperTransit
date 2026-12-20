@@ -33,7 +33,8 @@ struct HomeView: View {
                 SheetRoot()
                     .presentationDetents([SheetDetent.collapsed, SheetDetent.medium, SheetDetent.large], selection: $model.detent)
                     .presentationBackgroundInteraction(.enabled(upThrough: SheetDetent.medium))
-                    .presentationDragIndicator(.visible)
+                    // The handle shows only on the collapsed pill.
+                    .presentationDragIndicator(model.detent == SheetDetent.collapsed ? .visible : .hidden)
                     .interactiveDismissDisabled()
                     .sensoryFeedback(.selection, trigger: model.detent)
             }
@@ -48,8 +49,9 @@ private struct TopBar: View {
         GlassEffectContainer(spacing: 12) {
             HStack(spacing: 12) {
                 GlassIconButton(symbol: "point.topleft.down.to.point.bottomright.curvepath", label: "All lines") {
-                    model.open(.lines)
+                    model.showLines()
                 }
+                .background(LinesZoomSource())
                 Spacer(minLength: 0)
                 Wordmark(size: 19)
                     .padding(.horizontal, 18)
@@ -127,15 +129,15 @@ struct SheetRoot: View {
         NavigationStack(path: $model.path) {
             PanelView()
                 .toolbar(.hidden, for: .navigationBar)
+                // Each page's content fades when collapsed; its title bar stays (see `sheetHeader`).
                 .navigationDestination(for: Route.self) { route in
-                    destination(route).collapsedHidden()
+                    destination(route)
                 }
         }
     }
 
     @ViewBuilder private func destination(_ route: Route) -> some View {
         switch route {
-        case .lines: LinesPage()
         case .line(let id): LineDetailView(lineId: id)
         case .station(let id): StationPage(stopId: id)
         case .stop(let id): StopView(stopId: id)

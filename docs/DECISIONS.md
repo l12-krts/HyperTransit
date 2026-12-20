@@ -30,6 +30,10 @@ From the 2026-12-19 interview. Change these only after asking.
 ## Markers
 - Stations show **mode logos**: Athens Metro, Athens Tram (green "T"), Proastiakos, Hellenic Train/OSE (intercity stations: Larissis, SKA — `backend/data/ose-stations.json`).
 - Stations of different operators within 180 m merge into one marker with a **logo stack** (Larissis = OSE + Proastiakos + Metro; Syntagma = Metro + Tram).
+- **Selected station/stop**: its icon grows with a bounce and its name moves beside it (no blue dot). Dropped pins and places show a red pin.
+- Route lines are drawn **under** station and stop icons; a focused line shows one direction (the one picked on its page).
+- A ticket point on top of a station **steps aside** so the station icon stays clear.
+- **Proastiakos**: A1, A3, A4 from staseis-rt; **A2** (Ano Liosia – Airport) is added from Hellenic Train's GTFS (`backend/scripts/build-proastiakos.mjs`).
 - Stops: OASA bus = **blue bus**; trolley-only = **purple trolleybus**; both = **blue bus + purple trolleybus stack**; KTEL and municipal stops get their own icons.
 - Official logos are trademarked: placeholders are drawn in code; drop `logo-<mode>` PNGs into `Assets.xcassets` to replace them.
 
@@ -37,7 +41,9 @@ From the 2026-12-19 interview. Change these only after asking.
 - Top: `(Lines)  HyperTransit wordmark  (⋯)` — glass icon buttons.
 - Bottom: expand handle; `( Search )  (Avatar)`.
 - Panel reveals: nearby departures, favorites, recents, service alerts.
-- **Lines page**: mode tabs (Metro, Tram, Suburban, Bus, Trolley, Municipal) + line search.
+- **Lines page**: a full-screen window that zooms out of the Lines button (native zoom transition); mode tabs (Metro, Tram, Suburban, Bus, Trolley, Municipal) + line search + a 0–9 / A–Z / Α–Ω section index.
+- **Sheet pages** have their own title bar (back, title, actions), 72 pt like the search row. The sheet handle shows only when collapsed.
+- **Swipe the sheet down**: account, station, stop, place, alerts and other info pages close back to the search pill; line, directions and trip pages stay as their title bar (they draw on the map).
 - **⋯ menu**: map layers, extra tools (fare guide, ticket points), about / data sources.
 - **Avatar (U)**: profile, settings (map time override, language, units), admin whitelist, sign out.
 

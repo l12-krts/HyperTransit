@@ -104,6 +104,13 @@ struct LineDetail: Codable, Sendable {
     let line: Line
     let patterns: [Pattern]
     let stops: [String: Stop]
+
+    /// The longest pattern of each direction (0, then 1): the line as riders know it, without
+    /// short-turn variants. The direction picker and the map both use these.
+    var mainPatterns: [Pattern] {
+        let byDir = Dictionary(grouping: patterns, by: \.direction)
+        return byDir.keys.sorted().compactMap { byDir[$0]?.max { $0.stops.count < $1.stops.count } }
+    }
 }
 
 enum PositionKind: String, Codable, Sendable {

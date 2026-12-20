@@ -76,8 +76,7 @@ struct ProfileView: View {
         }
         .listStyle(.insetGrouped)
         .scrollContentBackground(.hidden)
-        .navigationTitle("Account")
-        .navigationBarTitleDisplayMode(.inline)
+        .sheetHeader(String(localized: "Account"))
         .onChange(of: mapLight) { Haptics.select() }
     }
 }
@@ -120,8 +119,7 @@ struct WhitelistView: View {
         }
         .listStyle(.insetGrouped)
         .scrollContentBackground(.hidden)
-        .navigationTitle("Access list")
-        .navigationBarTitleDisplayMode(.inline)
+        .sheetHeader(String(localized: "Access list"))
         .task { await load() }
         .refreshable { await load() }
     }
@@ -189,8 +187,7 @@ struct AlertsView: View {
         }
         .listStyle(.insetGrouped)
         .scrollContentBackground(.hidden)
-        .navigationTitle("Alerts")
-        .navigationBarTitleDisplayMode(.inline)
+        .sheetHeader(String(localized: "Alerts"))
         .refreshable { await model.refreshAlerts() }
     }
 }
@@ -244,7 +241,6 @@ struct AboutView: View {
         }
         .listStyle(.insetGrouped)
         .scrollContentBackground(.hidden)
-        .navigationTitle("About")
-        .navigationBarTitleDisplayMode(.inline)
+        .sheetHeader(String(localized: "About"))
     }
 }

@@ -34,6 +34,7 @@ struct ItineraryDetailView: View {
                 } label: {
                     Label(isActive ? LocalizedStringKey("End") : LocalizedStringKey("Start"), systemImage: isActive ? "stop.fill" : "location.north.line.fill")
                         .font(.headline)
+                        .foregroundStyle(.white)
                         .frame(maxWidth: .infinity, minHeight: 48)
                         .contentTransition(.symbolEffect(.replace))
                 }
@@ -57,12 +58,8 @@ struct ItineraryDetailView: View {
         }
         .listStyle(.insetGrouped)
         .scrollContentBackground(.hidden)
-        .navigationTitle(destination)
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
-                InfoTip(text: "Start shows directions on the Lock Screen")
-            }
+        .sheetHeader(destination) {
+            HeaderInfoTip(text: "Start shows directions on the Lock Screen")
         }
     }
 }

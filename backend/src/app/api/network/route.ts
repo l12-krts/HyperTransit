@@ -35,7 +35,7 @@ interface Station {
  * e.g. Σταθμός Λαρίσης → ["ose", "proastiakos", "metro"].
  */
 export const GET = authed(async () => {
-  const data = await cached("network:rail:v2", 6 * 3600_000, async () => {
+  const data = await cached("network:rail:v3", 6 * 3600_000, async () => {
     const rail = (await staseis.lines()).filter((l) => ["metro", "tram", "suburban"].includes(l.mode));
     const details = await Promise.all(rail.map((l) => staseis.lineDetail(l.id).catch(() => null)));
     const ose = await oseNames();

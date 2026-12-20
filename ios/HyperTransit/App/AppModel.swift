@@ -3,9 +3,8 @@ import Foundation
 import Observation
 import SwiftUI
 
-/// What the bottom sheet's navigation stack can show.
+/// What the bottom sheet's navigation stack can show. (All lines opens as its own window.)
 enum Route: Hashable {
-    case lines
     case line(String)
     case station(String) // rail station: full page
     case stop(String) // bus stop
@@ -17,6 +16,15 @@ enum Route: Hashable {
     case profile
     case whitelist
     case about
+
+    /// Pages that draw on the map (a line, directions, a trip) stay open as a title bar when the
+    /// sheet is swiped down; the rest close back to the search pill.
+    var staysWhenCollapsed: Bool {
+        switch self {
+        case .line, .plan, .itinerary: true
+        default: false
+        }
+    }
 }
 
 /// A trip endpoint: current location, a stop, a place, or a dropped coordinate.
@@ -46,10 +54,24 @@ final class AppModel {
     var path: [Route] = [] {
         didSet { syncSelectionFromPath() }
     }
-    var detent: PresentationDetent = SheetDetent.collapsed
+    var detent: PresentationDetent = SheetDetent.collapsed {
+        didSet {
+            guard detent == SheetDetent.collapsed, oldValue != detent else { return }
+            // Swiped down: close pages that have nothing on the map, down to the search pill or
+            // the map page underneath them.
+            var p = path
+            while let top = p.last, !top.staysWhenCollapsed { p.removeLast() }
+            if p != path { path = p }
+        }
+    }
 
     // Map focus
     var focusLine: LineDetail?
+    /// Which of the focused line's main patterns is shown (the line page's direction picker).
+    var focusDirection = 0
+    /// A long-pressed spot on the map; shown as a pin while directions to or from it are open.
+    var droppedPin: PlanEndpoint?
+    @ObservationIgnored private var directionLineId: String?
     var focusStop: Stop?
     var focusPlace: Place?
     var focusItinerary: Itinerary?
@@ -179,6 +201,21 @@ final class AppModel {
         open(.place(place))
     }
 
+    func back() {
+        if !path.isEmpty { path.removeLast() }
+    }
+
+    func dropPin(at c: CLLocationCoordinate2D) {
+        let pin = PlanEndpoint(name: String(localized: "Dropped pin"), lat: c.latitude, lon: c.longitude)
+        withAnimation(.snappy) { droppedPin = pin }
+        open(.plan(pin))
+    }
+
+    /// All lines, as a full-screen window zooming out of the top bar's Lines button.
+    func showLines() {
+        LinesWindowPresenter.present(model: self)
+    }
+
     func popToRoot() {
         path = []
         withAnimation(.snappy) { detent = SheetDetent.collapsed }
@@ -186,7 +223,7 @@ final class AppModel {
 
     private static func defaultDetent(for route: Route) -> PresentationDetent {
         switch route {
-        case .station, .lines, .profile, .whitelist, .about, .alerts, .indoor: SheetDetent.large
+        case .station, .profile, .whitelist, .about, .alerts, .indoor: SheetDetent.large
         default: SheetDetent.medium
         }
     }
@@ -197,10 +234,12 @@ final class AppModel {
 
     /// Map focus and live vehicles follow whatever is on top of the sheet.
     private func syncSelectionFromPath() {
+        if let pin = droppedPin, !path.contains(.plan(pin)) { droppedPin = nil }
         let top = path.last
         switch top {
         case .line(let id):
             focusStop = nil; focusPlace = nil; focusItinerary = nil
+            if directionLineId != id { focusDirection = 0; directionLineId = id }
             vehicles.follow(.line(id))
             Task {
                 if let d = try? await APIClient.shared.line(id), case .line(id)? = path.last {
@@ -298,7 +337,11 @@ extension AppModel {
         // Same entry point as a tap, so the sheet rises to the route's own height.
         switch parts[0] {
         case "panel": withAnimation(.snappy) { detent = SheetDetent.medium }
-        case "lines": open(.lines)
+        case "lines":
+            Task { @MainActor in
+                try? await Task.sleep(for: .seconds(1))
+                self.showLines()
+            }
         case "profile": open(.profile)
         case "alerts": open(.alerts)
         case "plan": open(.plan(nil))

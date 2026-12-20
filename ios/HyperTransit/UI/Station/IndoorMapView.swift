@@ -79,12 +79,8 @@ struct IndoorMapView: View {
                 ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
-        .navigationTitle(map.map { Locale.prefersGreek ? $0.station.name : ($0.station.nameEn ?? $0.station.name) } ?? String(localized: "Indoor"))
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
-                InfoTip(text: "Indoor data from OpenStreetMap contributors")
-            }
+        .sheetHeader(map.map { Locale.prefersGreek ? $0.station.name : ($0.station.nameEn ?? $0.station.name) } ?? String(localized: "Indoor")) {
+            HeaderInfoTip(text: "Indoor data from OpenStreetMap contributors")
         }
         .task { await load() }
         .sensoryFeedback(.selection, trigger: level)

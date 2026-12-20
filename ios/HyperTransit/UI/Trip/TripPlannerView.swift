@@ -83,8 +83,7 @@ struct TripPlannerView: View {
         }
         .listStyle(.insetGrouped)
         .scrollContentBackground(.hidden)
-        .navigationTitle("Directions")
-        .navigationBarTitleDisplayMode(.inline)
+        .sheetHeader(String(localized: "Directions"))
         .sheet(item: $picking) { field in
             EndpointPicker { picked in
                 if field == .from { from = picked } else { to = picked }

@@ -30,15 +30,9 @@ struct StationPage: View {
             .padding(.horizontal, 16)
             .padding(.bottom, 40)
         }
-        .navigationTitle(stop?.displayName(greek: greek) ?? "")
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
-                Button { model.toggleFavorite(.stop, stopId) } label: {
-                    Image(systemName: model.isFavorite(.stop, stopId) ? "star.fill" : "star")
-                        .contentTransition(.symbolEffect(.replace))
-                }
-                .accessibilityLabel(Text("Favorite"))
+        .sheetHeader(stop?.displayName(greek: greek) ?? "") {
+            GlassIconButton(symbol: model.isFavorite(.stop, stopId) ? "star.fill" : "star", label: "Favorite", size: 44) {
+                model.toggleFavorite(.stop, stopId)
             }
         }
         .task { await refreshLoop() }
@@ -49,7 +43,8 @@ struct StationPage: View {
 
     private var header: some View {
         VStack(alignment: .leading, spacing: 12) {
-            HStack(spacing: 6) {
+            // Wraps: an interchange can have more lines than fit on one row.
+            FlowLayout(spacing: 6) {
                 ForEach(allLines, id: \.self) { id in
                     if let l = model.catalog.line(id) { LineBadge(l) }
                 }
@@ -81,6 +76,7 @@ struct StationPage: View {
         } label: {
             Label(title, systemImage: symbol)
                 .font(.subheadline.weight(.semibold))
+                .foregroundStyle(prominent ? AnyShapeStyle(.white) : AnyShapeStyle(.tint))
                 .frame(maxWidth: .infinity)
                 .frame(height: 44)
         }
@@ -250,7 +246,7 @@ struct StationPage: View {
 struct FlowBadges: View {
     let lines: [Line]
     var body: some View {
-        HStack(spacing: 4) {
+        FlowLayout(spacing: 4, lineSpacing: 4) {
             ForEach(lines) { LineBadge($0, compact: true) }
         }
     }
@@ -349,7 +345,9 @@ struct StopView: View {
                     Button {
                         if let s = stop { model.open(.plan(PlanEndpoint(name: s.displayName(greek: Locale.prefersGreek), lat: s.lat, lon: s.lon))) }
                     } label: {
-                        Image(systemName: "arrow.triangle.turn.up.right.diamond.fill").frame(width: 40, height: 40)
+                        Image(systemName: "arrow.triangle.turn.up.right.diamond.fill")
+                            .foregroundStyle(.white)
+                            .frame(width: 40, height: 40)
                     }
                     .buttonStyle(.glassProminent)
                     .accessibilityLabel(Text("Directions"))
@@ -360,13 +358,9 @@ struct StopView: View {
             .padding(.horizontal, 16)
             .padding(.bottom, 32)
         }
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
-                Button { model.toggleFavorite(.stop, stopId) } label: {
-                    Image(systemName: model.isFavorite(.stop, stopId) ? "star.fill" : "star")
-                        .contentTransition(.symbolEffect(.replace))
-                }
+        .sheetHeader(stop?.displayName(greek: Locale.prefersGreek) ?? "") {
+            GlassIconButton(symbol: model.isFavorite(.stop, stopId) ? "star.fill" : "star", label: "Favorite", size: 44) {
+                model.toggleFavorite(.stop, stopId)
             }
         }
         .task {

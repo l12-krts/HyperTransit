@@ -21,6 +21,8 @@ struct TransitMapView: View {
     @State private var busStops = FeatureCollection(features: [])
     @State private var bikes = FeatureCollection(features: [])
     @State private var tickets = FeatureCollection(features: [])
+    /// Rail station markers by every member stop id (a cluster covers a metro + Proastiakos pair).
+    @State private var stationsByMember: [String: StationMarker] = [:]
     @State private var lightTick = Date()
 
     private let emptyFC = FeatureCollection(features: [])
@@ -33,15 +35,36 @@ struct TransitMapView: View {
 
                 MapImages.vehicleArrow
                 MapImages.bike
-                MapImages.ticket
 
-                networkLayers
-                busStopLayers
-                focusLayers
+                // Drawing order, bottom to top: lines, then everything that sits on them, so a
+                // focused route never covers a station or stop icon.
+                networkLineLayers
+                focusLineLayers
                 itineraryLayers
+                focusStopLayers
                 if showBikes { bikeLayers }
                 if showTickets { ticketLayers }
+                stationLayers
+                busStopLayers
                 vehicleLayers
+
+                // The selected station or stop, grown with its name beside it (its map icon is hidden).
+                if let sel = selectedMarker {
+                    MapViewAnnotation(coordinate: sel.coordinate) {
+                        SelectedStopMarker(icon: MapIcons.cachedImage(for: sel.iconKey, size: sel.isBusStop ? 18 : 22), name: sel.name, baseScale: sel.isBusStop ? 0.85 : 1.1)
+                            .id(sel.id)
+                    }
+                    .allowOverlap(true)
+                    .variableAnchors([ViewAnnotationAnchorConfig(anchor: .center)])
+                }
+                // A dropped pin or a place from search.
+                if let pin = pinCoordinate {
+                    MapViewAnnotation(coordinate: pin) {
+                        DroppedPinMarker().id("\(pin.latitude),\(pin.longitude)")
+                    }
+                    .allowOverlap(true)
+                    .variableAnchors([ViewAnnotationAnchorConfig(anchor: .bottom)])
+                }
             }
             .mapStyle(.standard(
                 lightPreset: lightPreset,
@@ -63,6 +86,7 @@ struct TransitMapView: View {
             ))
             .ornamentOptions(ornaments)
             .onLayerTapGesture("rail-stations") { feature, _ in tapStop(feature) }
+            .onLayerTapGesture("rail-station-labels") { feature, _ in tapStop(feature) }
             .onLayerTapGesture("bus-stops") { feature, _ in tapStop(feature) }
             .onLayerTapGesture("focus-stops") { feature, _ in tapStop(feature) }
             .onLayerTapGesture("vehicle-body") { feature, _ in tapVehicle(feature) }
@@ -90,7 +114,7 @@ struct TransitMapView: View {
         }
         .task(id: model.catalog.isLoaded) { rebuildStaticSources() }
         .task(id: showBikes) { await loadBikes() }
-        .task(id: showTickets) { await loadTickets() }
+        .task(id: "\(showTickets)|\(stationsByMember.count)") { await loadTickets() }
         .task {
             // Re-evaluate the sun-driven light preset every few minutes.
             while !Task.isCancelled {
@@ -134,12 +158,15 @@ struct TransitMapView: View {
 
     // MARK: Layers
 
-    @MapStyleContentBuilder private var networkLayers: some MapStyleContent {
+    @MapStyleContentBuilder private var networkLineLayers: some MapStyleContent {
         GeoJSONSource(id: "network-lines").data(.featureCollection(network.lines))
         GeoJSONSource(id: "network-stations").data(.featureCollection(network.stations))
 
+        // The focused line is drawn on its own (focus layers); leaving its network copy out keeps
+        // a slightly different shape from showing through as a second, offset line.
         LineLayer(id: "rail-casing", source: "network-lines")
             .slot(.middle)
+            .filter(Exp(.neq) { Exp(.get) { "id" }; model.focusLine?.line.id ?? "" })
             .lineColor(.white)
             .lineWidth(Exp(.interpolate) { Exp(.linear); Exp(.zoom); 10; 2.5; 14; 6; 17; 11 })
             .lineOpacity(Exp(.interpolate) { Exp(.linear); Exp(.zoom); 10; 0.5; 13; 0.9 })
@@ -147,16 +174,21 @@ struct TransitMapView: View {
             .lineJoin(.round)
         LineLayer(id: "rail-lines", source: "network-lines")
             .slot(.middle)
+            .filter(Exp(.neq) { Exp(.get) { "id" }; model.focusLine?.line.id ?? "" })
             .lineColor(Exp(.get) { "color" })
             .lineWidth(Exp(.interpolate) { Exp(.linear); Exp(.zoom); 10; 1.2; 14; 3.5; 17; 7 })
             .lineOpacity(focusDims ? 0.35 : 1)
             .lineCap(.round)
             .lineJoin(.round)
             .lineEmissiveStrength(0.9)
+    }
+
+    @MapStyleContentBuilder private var stationLayers: some MapStyleContent {
         // Logo stack per station (OSE / Proastiakos / Metro / Tram), see MapIcons.
         SymbolLayer(id: "rail-stations", source: "network-stations")
             .slot(.top)
             .minZoom(10.5)
+            .filter(Exp(.neq) { Exp(.get) { "id" }; selectedMarker?.id ?? "" })
             .iconImage(Exp(.concat) { "icon-"; Exp(.get) { "icon" } })
             .iconSize(Exp(.interpolate) { Exp(.linear); Exp(.zoom); 10.5; 0.55; 13; 0.8; 16; 1.1 })
             .iconAllowOverlap(Exp(.step) { Exp(.zoom); false; 13; true })
@@ -164,6 +196,7 @@ struct TransitMapView: View {
         SymbolLayer(id: "rail-station-labels", source: "network-stations")
             .slot(.top)
             .minZoom(13)
+            .filter(Exp(.neq) { Exp(.get) { "id" }; selectedMarker?.id ?? "" })
             .textField(Locale.prefersGreek ? Exp(.get) { "name" } : Exp(.coalesce) { Exp(.get) { "nameEn" }; Exp(.get) { "name" } })
             .textSize(12)
             .textColor(colorScheme == .dark ? .white : UIColor(white: 0.1, alpha: 1))
@@ -180,6 +213,7 @@ struct TransitMapView: View {
         SymbolLayer(id: "bus-stops", source: "bus-stops")
             .slot(.top)
             .minZoom(15)
+            .filter(Exp(.neq) { Exp(.get) { "id" }; selectedMarker?.id ?? "" })
             .iconImage(Exp(.concat) { "icon-"; Exp(.get) { "icon" } })
             .iconSize(Exp(.interpolate) { Exp(.linear); Exp(.zoom); 15; 0.7; 18; 1.1 })
             .iconAllowOverlap(Exp(.step) { Exp(.zoom); false; 17; true })
@@ -188,10 +222,9 @@ struct TransitMapView: View {
     /// True while a line or trip is focused: the rest of the network fades back.
     private var focusDims: Bool { model.focusLine != nil || model.focusItinerary != nil }
 
-    @MapStyleContentBuilder private var focusLayers: some MapStyleContent {
+    @MapStyleContentBuilder private var focusLineLayers: some MapStyleContent {
         GeoJSONSource(id: "focus-line").data(.featureCollection(focusLineFeatures))
         GeoJSONSource(id: "focus-stops").data(.featureCollection(focusStopFeatures))
-        GeoJSONSource(id: "focus-point").data(.featureCollection(focusPointFeatures))
 
         LineLayer(id: "focus-casing", source: "focus-line")
             .slot(.top)
@@ -204,6 +237,9 @@ struct TransitMapView: View {
             .lineWidth(Exp(.interpolate) { Exp(.linear); Exp(.zoom); 10; 3; 16; 8 })
             .lineCap(.round).lineJoin(.round)
             .lineEmissiveStrength(1)
+    }
+
+    @MapStyleContentBuilder private var focusStopLayers: some MapStyleContent {
         CircleLayer(id: "focus-stops", source: "focus-stops")
             .slot(.top)
             .minZoom(12)
@@ -211,17 +247,6 @@ struct TransitMapView: View {
             .circleRadius(Exp(.interpolate) { Exp(.linear); Exp(.zoom); 12; 2.5; 16; 5.5 })
             .circleStrokeColor(Exp(.get) { "color" })
             .circleStrokeWidth(2)
-            .circleEmissiveStrength(1)
-        CircleLayer(id: "focus-point-halo", source: "focus-point")
-            .slot(.top)
-            .circleColor(UIColor.systemBlue.withAlphaComponent(0.2))
-            .circleRadius(22)
-        CircleLayer(id: "focus-point", source: "focus-point")
-            .slot(.top)
-            .circleColor(.systemBlue)
-            .circleRadius(8)
-            .circleStrokeColor(.white)
-            .circleStrokeWidth(3)
             .circleEmissiveStrength(1)
     }
 
@@ -268,23 +293,17 @@ struct TransitMapView: View {
             .iconAllowOverlap(true)
     }
 
+    /// One icon per point (see `MapIcons.posKinds`). A booth right next to a station steps
+    /// aside (`offset`, worked out in `loadTickets`) so the station icon stays clear.
     @MapStyleContentBuilder private var ticketLayers: some MapStyleContent {
         GeoJSONSource(id: "tickets").data(.featureCollection(tickets))
-        CircleLayer(id: "ticket-points", source: "tickets")
+        SymbolLayer(id: "ticket-points", source: "tickets")
             .slot(.top)
             .minZoom(13)
-            .circleColor(Exp(.match) { Exp(.get) { "kind" }; "card"; "#AF52DE"; "elevator"; "#5AC8FA"; "#FF9500" })
-            .circleRadius(8)
-            .circleStrokeColor(.white)
-            .circleStrokeWidth(2)
-            .circleEmissiveStrength(1)
-        SymbolLayer(id: "ticket-glyphs", source: "tickets")
-            .slot(.top)
-            .minZoom(13)
-            .iconImage("ticket-glyph")
-            .iconColor(.white)
-            .iconSize(0.8)
+            .iconImage(Exp(.concat) { "pos-"; Exp(.get) { "kind" } })
+            .iconOffset(Exp(.get) { "offset" })
             .iconAllowOverlap(true)
+            .iconIgnorePlacement(true)
     }
 
     /// Solid = GPS-tracked (filled with the line color); hollow = schedule estimate (white with a
@@ -313,33 +332,44 @@ struct TransitMapView: View {
 
     // MARK: Feature builders
 
+    /// The focused line in the direction picked on its page: one shape, so variants and the
+    /// opposite direction no longer pile up as several offset lines.
+    private var focusPattern: Pattern? {
+        guard let d = model.focusLine else { return nil }
+        let main = d.mainPatterns
+        return main[safe: model.focusDirection] ?? main.first
+    }
+
     private var focusLineFeatures: FeatureCollection {
-        guard let d = model.focusLine else { return emptyFC }
-        // Draw each distinct shape once (both directions usually overlap).
-        var seen = Set<Int>()
-        let features = d.patterns.compactMap { p -> Feature? in
-            let coords = p.coordinates
-            guard coords.count > 1, seen.insert(coords.count).inserted else { return nil }
-            var f = Feature(geometry: .lineString(LineString(coords)))
-            f.properties = ["color": .string(d.line.color)]
-            return f
-        }
-        return FeatureCollection(features: features)
+        guard let d = model.focusLine, let p = focusPattern, p.coordinates.count > 1 else { return emptyFC }
+        var f = Feature(geometry: .lineString(LineString(p.coordinates)))
+        f.properties = ["color": .string(d.line.color)]
+        return FeatureCollection(features: [f])
     }
 
     private var focusStopFeatures: FeatureCollection {
-        guard let d = model.focusLine else { return emptyFC }
-        return FeatureCollection(features: d.stops.values.map { s in
+        guard let d = model.focusLine, let p = focusPattern else { return emptyFC }
+        return FeatureCollection(features: p.stops.compactMap { d.stops[$0] }.map { s in
             var f = Feature(geometry: .point(Point(s.coordinate)))
             f.properties = ["id": .string(s.id), "color": .string(d.line.color)]
             return f
         })
     }
 
-    private var focusPointFeatures: FeatureCollection {
-        let c = model.focusPlace?.coordinate ?? model.focusStop?.coordinate
-        guard let c else { return emptyFC }
-        return FeatureCollection(features: [Feature(geometry: .point(Point(c)))])
+    /// What the selected-stop marker shows. Rail stations use their network marker (cluster id,
+    /// logo stack, position), so the marker sits exactly where the hidden icon was.
+    private var selectedMarker: (id: String, coordinate: CLLocationCoordinate2D, iconKey: String, isBusStop: Bool, name: String)? {
+        guard let s = model.focusStop else { return nil }
+        let greek = Locale.prefersGreek
+        if let st = stationsByMember[s.id] {
+            return (st.id, st.coordinate, st.icon, false, greek ? st.name : (st.nameEn ?? st.name))
+        }
+        if s.isStation { return (s.id, s.coordinate, MapIcons.railKey(for: s), false, s.displayName(greek: greek)) }
+        return (s.id, s.coordinate, MapIcons.stopKey(for: s), true, s.displayName(greek: greek))
+    }
+
+    private var pinCoordinate: CLLocationCoordinate2D? {
+        model.droppedPin?.coordinate ?? model.focusPlace?.coordinate
     }
 
     private var itineraryFeatures: FeatureCollection {
@@ -375,6 +405,12 @@ struct TransitMapView: View {
     private func rebuildStaticSources() {
         if let data = model.catalog.networkGeoJSON, let n = try? JSONDecoder().decode(NetworkGeo.self, from: data) {
             network = n
+            var byMember: [String: StationMarker] = [:]
+            for f in n.stations.features {
+                guard let m = StationMarker(f, catalog: model.catalog) else { continue }
+                for id in m.members { byMember[id] = m }
+            }
+            stationsByMember = byMember
         }
         busStops = FeatureCollection(features: model.catalog.stops.filter { !$0.isStation }.map { s in
             var f = Feature(geometry: .point(Point(s.coordinate)))
@@ -394,19 +430,46 @@ struct TransitMapView: View {
 
     private func loadTickets() async {
         guard showTickets, let list = try? await APIClient.shared.pointsOfService() else { return }
+        let stations = Array(Dictionary(stationsByMember.values.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a }).values)
         tickets = FeatureCollection(features: list.map { p in
-            var f = Feature(geometry: .point(Point(CLLocationCoordinate2D(latitude: p.lat, longitude: p.lon))))
-            f.properties = ["id": .string(p.id), "kind": .string(p.kind.rawValue), "name": .string(p.name)]
+            let c = CLLocationCoordinate2D(latitude: p.lat, longitude: p.lon)
+            var f = Feature(geometry: .point(Point(c)))
+            let offset = Self.ticketOffset(c, stations: stations)
+            f.properties = [
+                "id": .string(p.id),
+                "kind": .string(p.kind.rawValue),
+                "name": .string(p.name),
+                "offset": .array([.number(Double(offset.dx)), .number(Double(offset.dy))]),
+            ]
             return f
         })
+    }
+
+    /// Screen offset (px) that moves a booth sitting on a station out from under the station's
+    /// icon: away from the station, just past the edge of its logo stack (to the right when they
+    /// share the exact spot).
+    private static func ticketOffset(_ c: CLLocationCoordinate2D, stations: [StationMarker]) -> CGVector {
+        let near = stations
+            .map { ($0, Geo.distance(c, $0.coordinate)) }
+            .filter { $0.1 < 45 }
+            .min { $0.1 < $1.1 }
+        guard let (st, _) = near else { return .zero }
+        let east = (c.longitude - st.coordinate.longitude) * cos(c.latitude * .pi / 180) * 111_320
+        let north = (c.latitude - st.coordinate.latitude) * 110_540
+        let len = hypot(east, north)
+        let (ux, uy) = len < 3 ? (1.0, 0.0) : (east / len, -north / len)
+        // Station icon at z16 (size 1.1) plus half a booth icon and a small gap.
+        let logos = Double(st.icon.split(separator: "+").count)
+        let halfWidth = (22 * logos - 3.5 * (logos - 1) + 4) * 1.1 / 2
+        let halfHeight = 26 * 1.1 / 2
+        let reach = abs(ux) * halfWidth + abs(uy) * halfHeight + 13
+        return CGVector(dx: CGFloat(ux * reach), dy: CGFloat(uy * reach))
     }
 
     // MARK: Camera
 
     private func fitFocusLine() {
-        guard let d = model.focusLine else { return }
-        let coords = d.patterns.flatMap(\.coordinates)
-        guard coords.count > 1 else { return }
+        guard let coords = focusPattern?.coordinates, coords.count > 1 else { return }
         withViewportAnimation(.fly(duration: 1.0)) {
             viewport = .overview(geometry: MultiPoint(coords), geometryPadding: EdgeInsets(top: 120, leading: 40, bottom: 380, trailing: 40))
         }
@@ -446,7 +509,41 @@ struct TransitMapView: View {
 
     private func dropPin(_ c: CLLocationCoordinate2D) {
         Haptics.rigid()
-        model.open(.plan(PlanEndpoint(name: String(localized: "Dropped pin"), lat: c.latitude, lon: c.longitude)))
+        model.dropPin(at: c)
+    }
+}
+
+/// A rail station marker from `/api/network` (one per cross-operator cluster).
+struct StationMarker {
+    let id: String
+    let members: [String]
+    let icon: String
+    let name: String
+    let nameEn: String?
+    let coordinate: CLLocationCoordinate2D
+
+    @MainActor init?(_ f: Feature, catalog: Catalog) {
+        guard case .string(let id)? = f.properties?["id"], case .string(let icon)? = f.properties?["icon"] else { return nil }
+        var members: [String] = [id]
+        if case .array(let arr)? = f.properties?["members"] {
+            members = arr.compactMap { v -> String? in
+                if case .string(let s)? = v { return s }
+                return nil
+            }
+        }
+        var name = catalog.stop(id)?.name ?? ""
+        if case .string(let n)? = f.properties?["name"] { name = n }
+        var nameEn: String?
+        if case .string(let n)? = f.properties?["nameEn"] { nameEn = n }
+        var coordinate = catalog.stop(id)?.coordinate
+        if case .point(let p)? = f.geometry { coordinate = p.coordinates }
+        guard let coordinate else { return nil }
+        self.id = id
+        self.members = members.contains(id) ? members : members + [id]
+        self.icon = icon
+        self.name = name
+        self.nameEn = nameEn
+        self.coordinate = coordinate
     }
 }
 

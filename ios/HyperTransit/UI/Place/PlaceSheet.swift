@@ -26,6 +26,7 @@ struct PlaceSheet: View {
                         } label: {
                             Label("Directions", systemImage: "arrow.triangle.turn.up.right.diamond.fill")
                                 .font(.subheadline.weight(.semibold))
+                                .foregroundStyle(.white)
                                 .frame(maxWidth: .infinity, minHeight: 44)
                         }
                         .buttonStyle(.glassProminent)
@@ -93,7 +94,7 @@ struct PlaceSheet: View {
             .padding(.horizontal, 16)
             .padding(.bottom, 32)
         }
-        .navigationBarTitleDisplayMode(.inline)
+        .sheetHeader(place.name)
         .task { details = try? await APIClient.shared.placeDetails(osmType: place.osmType, osmId: place.osmId) }
     }
 

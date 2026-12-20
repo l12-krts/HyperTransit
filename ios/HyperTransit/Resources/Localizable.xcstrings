@@ -242,6 +242,16 @@
         }
       }
     },
+    "Back": {
+      "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Πίσω"
+          }
+        }
+      }
+    },
     "Backup planner — filters may not apply": {
       "localizations": {
         "el": {
