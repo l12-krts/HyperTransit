@@ -12,8 +12,8 @@ struct PanelView: View {
         VStack(spacing: 0) {
             searchRow
                 .padding(.horizontal, 16)
-                .padding(.top, 14)
-                .padding(.bottom, 10)
+                .padding(.top, 12)
+                .padding(.bottom, 12)
 
             if searchFocused || !query.isEmpty {
                 SearchResultsView(query: query) {
@@ -33,6 +33,7 @@ struct PanelView: View {
                     .padding(.bottom, 32)
                 }
                 .scrollBounceBehavior(.basedOnSize)
+                .collapsedHidden()
                 .transition(.opacity)
             }
         }

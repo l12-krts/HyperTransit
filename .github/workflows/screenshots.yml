@@ -8,7 +8,7 @@ on:
     inputs:
       screens:
         description: "Screens, space-separated (signin home panel lines profile alerts plan line:<id> station:<id> stop:<id>)"
-        default: "signin home panel lines line:oasa:040 station:stasy:συνταγμα-metro profile"
+        default: "signin home panel lines line:oasa:040 station:stasy:συνταγμα-metro profile lines@collapsed"
       appearance:
         description: "light or dark"
         default: "light"

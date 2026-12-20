@@ -39,6 +39,17 @@ struct MoreMenu: View {
                 }
             }
             Button { model.open(.about) } label: { Label("About & data", systemImage: "info.circle") }
+            Section("Map data") {
+                Link(destination: URL(string: "https://www.mapbox.com/about/maps")!) {
+                    Label("© Mapbox", systemImage: "map")
+                }
+                Link(destination: URL(string: "https://www.openstreetmap.org/copyright")!) {
+                    Label("© OpenStreetMap", systemImage: "globe.europe.africa")
+                }
+                Link(destination: URL(string: "https://apps.mapbox.com/feedback/")!) {
+                    Label("Improve this map", systemImage: "pencil.and.outline")
+                }
+            }
         } label: {
             Image(systemName: "ellipsis")
                 .font(.system(size: 18, weight: .semibold))

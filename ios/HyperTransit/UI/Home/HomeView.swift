@@ -16,7 +16,7 @@ struct HomeView: View {
                         model.recenterToken += 1
                     }
                     .padding(.trailing, 16)
-                    .padding(.bottom, 116)
+                    .padding(.bottom, 92)
                     .transition(.scale.combined(with: .opacity))
                 }
             }
@@ -24,7 +24,7 @@ struct HomeView: View {
                 if let v = selectedVehicle {
                     VehicleCard(vehicle: v) { withAnimation(.snappy) { selectedVehicle = nil } }
                         .padding(.horizontal, 12)
-                        .padding(.bottom, 112)
+                        .padding(.bottom, 88)
                         .transition(.move(edge: .bottom).combined(with: .opacity))
                 }
             }
@@ -128,21 +128,43 @@ struct SheetRoot: View {
             PanelView()
                 .toolbar(.hidden, for: .navigationBar)
                 .navigationDestination(for: Route.self) { route in
-                    switch route {
-                    case .lines: LinesPage()
-                    case .line(let id): LineDetailView(lineId: id)
-                    case .station(let id): StationPage(stopId: id)
-                    case .stop(let id): StopView(stopId: id)
-                    case .place(let p): PlaceSheet(place: p)
-                    case .plan(let to): TripPlannerView(destination: to)
-                    case .itinerary(let it, let dest): ItineraryDetailView(itinerary: it, destination: dest)
-                    case .indoor(let id): IndoorMapView(stopId: id)
-                    case .alerts: AlertsView()
-                    case .profile: ProfileView()
-                    case .whitelist: WhitelistView()
-                    case .about: AboutView()
-                    }
+                    destination(route).collapsedHidden()
                 }
         }
     }
+
+    @ViewBuilder private func destination(_ route: Route) -> some View {
+        switch route {
+        case .lines: LinesPage()
+        case .line(let id): LineDetailView(lineId: id)
+        case .station(let id): StationPage(stopId: id)
+        case .stop(let id): StopView(stopId: id)
+        case .place(let p): PlaceSheet(place: p)
+        case .plan(let to): TripPlannerView(destination: to)
+        case .itinerary(let it, let dest): ItineraryDetailView(itinerary: it, destination: dest)
+        case .indoor(let id): IndoorMapView(stopId: id)
+        case .alerts: AlertsView()
+        case .profile: ProfileView()
+        case .whitelist: WhitelistView()
+        case .about: AboutView()
+        }
+    }
+}
+
+/// When the sheet is collapsed to its pill, the page content underneath fades out so
+/// only the search row or the page's title bar shows.
+private struct CollapsedHidden: ViewModifier {
+    @Environment(AppModel.self) private var model
+
+    func body(content: Content) -> some View {
+        let collapsed = model.detent == SheetDetent.collapsed
+        content
+            .opacity(collapsed ? 0 : 1)
+            .allowsHitTesting(!collapsed)
+            .animation(.smooth(duration: 0.2), value: collapsed)
+    }
+}
+
+extension View {
+    func collapsedHidden() -> some View { modifier(CollapsedHidden()) }
 }

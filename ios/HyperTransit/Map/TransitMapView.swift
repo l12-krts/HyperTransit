@@ -1,5 +1,6 @@
 import CoreLocation
-import MapboxMaps
+// Experimental SPI: the consolidated logo/attribution pill (Mapbox-approved compact form).
+@_spi(Experimental) import MapboxMaps
 import SwiftUI
 
 /// The main map: Mapbox Standard (Mapbox POIs off), the rail network always on, bus stops
@@ -44,9 +45,21 @@ struct TransitMapView: View {
             }
             .mapStyle(.standard(
                 lightPreset: lightPreset,
-                showPointOfInterestLabels: false,
-                showTransitLabels: false,
-                show3dObjects: show3D
+                showPointOfInterestLabels: false, // places come from OSM via search
+                showTransitLabels: false, // our own network layers
+                showPlaceLabels: true,
+                showRoadLabels: true,
+                showPedestrianRoads: true,
+                show3dObjects: show3D,
+                show3dBuildings: show3D,
+                show3dFacades: show3D,
+                show3dLandmarks: show3D,
+                show3dTrees: show3D,
+                showHdRoads: true, // detailed lanes and street markings
+                showIndoor: show3D,
+                showIndoorLabels: show3D,
+                showLandmarkIconLabels: false,
+                showLandmarkIcons: false
             ))
             .ornamentOptions(ornaments)
             .onLayerTapGesture("rail-stations") { feature, _ in tapStop(feature) }
@@ -107,8 +120,15 @@ struct TransitMapView: View {
         o.scaleBar.visibility = .hidden
         o.compass.position = .topRight
         o.compass.margins = CGPoint(x: 18, y: 70)
-        o.logo.margins = CGPoint(x: 18, y: 110)
-        o.attributionButton.margins = CGPoint(x: 12, y: 110)
+        // One small translucent pill instead of the separate logo and (i) button;
+        // full credits also live in the ⋯ menu.
+        o.consolidatedAttribution = ConsolidatedAttributionOptions(
+            position: .bottomLeft,
+            margins: CGPoint(x: 16, y: 84),
+            introExpansion: .once,
+            collapsedStyle: .iconAndWordmark,
+            material: .translucent
+        )
         return o
     }
 

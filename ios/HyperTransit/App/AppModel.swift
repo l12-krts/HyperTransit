@@ -28,7 +28,8 @@ struct PlanEndpoint: Hashable {
 }
 
 enum SheetDetent {
-    static let collapsed = PresentationDetent.height(96)
+    /// Just the search pill (or a page's title bar); nothing of the content peeks through.
+    static let collapsed = PresentationDetent.height(72)
     static let medium = PresentationDetent.fraction(0.45)
     static let large = PresentationDetent.large
 }
@@ -278,9 +279,20 @@ final class AppModel {
 #if DEBUG
 extension AppModel {
     /// CI screenshots: `-HTScreen <name>` opens a screen right after launch.
-    /// Names: home, panel, lines, profile, alerts, plan, line:<id>, station:<id>, stop:<id>.
+    /// Names: home, panel, lines, profile, alerts, plan, line:<id>, station:<id>, stop:<id>; add @collapsed to collapse after.
     func openScreenshotRoute() {
-        guard let screen = UserDefaults.standard.string(forKey: "HTScreen"), !screen.isEmpty else { return }
+        guard var screen = UserDefaults.standard.string(forKey: "HTScreen"), !screen.isEmpty else { return }
+        // A trailing "@collapsed" opens the screen, then drops the sheet to its pill.
+        let collapse = screen.hasSuffix("@collapsed")
+        if collapse { screen.removeLast("@collapsed".count) }
+        defer {
+            if collapse {
+                Task { @MainActor in
+                    try? await Task.sleep(for: .seconds(2))
+                    withAnimation(.snappy) { self.detent = SheetDetent.collapsed }
+                }
+            }
+        }
         let parts = screen.split(separator: ":", maxSplits: 1).map(String.init)
         let arg = parts.count > 1 ? parts[1] : ""
         // Same entry point as a tap, so the sheet rises to the route's own height.
