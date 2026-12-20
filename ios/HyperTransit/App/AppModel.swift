@@ -283,15 +283,16 @@ extension AppModel {
         guard let screen = UserDefaults.standard.string(forKey: "HTScreen"), !screen.isEmpty else { return }
         let parts = screen.split(separator: ":", maxSplits: 1).map(String.init)
         let arg = parts.count > 1 ? parts[1] : ""
+        // Same entry point as a tap, so the sheet rises to the route's own height.
         switch parts[0] {
-        case "panel": detent = SheetDetent.medium
-        case "lines": path = [.lines]
-        case "profile": path = [.profile]
-        case "alerts": path = [.alerts]
-        case "plan": path = [.plan(nil)]
-        case "line": path = [.line(arg)]
-        case "station": path = [.station(arg)]
-        case "stop": path = [.stop(arg)]
+        case "panel": withAnimation(.snappy) { detent = SheetDetent.medium }
+        case "lines": open(.lines)
+        case "profile": open(.profile)
+        case "alerts": open(.alerts)
+        case "plan": open(.plan(nil))
+        case "line": open(.line(arg))
+        case "station": open(.station(arg))
+        case "stop": open(.stop(arg))
         default: break
         }
     }

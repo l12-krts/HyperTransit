@@ -71,6 +71,10 @@ enum DepartureFormat {
 
     static func distance(_ meters: Double) -> String {
         Measurement(value: meters, unit: UnitLength.meters)
-            .formatted(.measurement(width: .abbreviated, usage: .road, numberFormatStyle: .number.precision(.fractionLength(0...1))))
+            .formatted(.measurement(
+                width: .abbreviated, usage: .road,
+                // Whole numbers for short walks (70 m, 230 ft); one decimal once it is km / mi.
+                numberFormatStyle: .number.precision(.fractionLength(meters < 1000 ? 0...0 : 0...1))
+            ))
     }
 }

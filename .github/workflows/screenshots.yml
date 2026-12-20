@@ -113,6 +113,12 @@ jobs:
           xcrun simctl privacy "$udid" grant location "$BUNDLE_ID"
           xcrun simctl privacy "$udid" grant location-always "$BUNDLE_ID" || true
 
+      - name: Warm up the app (first launch downloads map tiles and the stop index)
+        run: |
+          xcrun simctl launch "$UDID" "$BUNDLE_ID" -HTBackendURL http://127.0.0.1:3000 -HTDemoToken "$DEMO_TOKEN" >/dev/null
+          sleep 30
+          xcrun simctl terminate "$UDID" "$BUNDLE_ID" || true
+
       - name: Take screenshots
         env:
           SCREENS: ${{ inputs.screens }}
