@@ -10,13 +10,30 @@ import UIKit
 final class AuthService: NSObject, ASWebAuthenticationPresentationContextProviding {
     enum AuthError: LocalizedError {
         case notConfigured, cancelled, badCallback, noIdToken
+        case google(String)
+        /// A network or server failure, tagged with the step it happened in.
+        case step(String, Error)
         var errorDescription: String? {
             switch self {
             case .notConfigured: String(localized: "Google sign-in isn't configured")
             case .cancelled: nil
             case .badCallback: String(localized: "Sign-in failed")
             case .noIdToken: String(localized: "Google didn't return an identity")
+            case .google(let message): String(localized: "Google: \(message)")
+            case .step(let step, let error): "\(step): \(Self.describe(error))"
             }
+        }
+
+        /// Message plus the raw domain and code, so a failure can be traced (e.g. "NSPOSIXErrorDomain 100").
+        static func describe(_ error: Error) -> String {
+            var e = error as NSError
+            if let api = error as? APIError, case .transport(let inner) = api { e = inner as NSError }
+            else if error is APIError { return error.localizedDescription }
+            var text = "\(e.localizedDescription) [\(e.domain) \(e.code)"
+            if let underlying = e.userInfo[NSUnderlyingErrorKey] as? NSError {
+                text += " ← \(underlying.domain) \(underlying.code)"
+            }
+            return text + "]"
         }
     }
 
@@ -49,7 +66,8 @@ final class AuthService: NSObject, ASWebAuthenticationPresentationContextProvidi
             let s = ASWebAuthenticationSession(url: auth.url!, callback: .customScheme(scheme)) { url, error in
                 if let url { cont.resume(returning: url) }
                 else if let e = error as? ASWebAuthenticationSessionError, e.code == .canceledLogin { cont.resume(throwing: AuthError.cancelled) }
-                else { cont.resume(throwing: error ?? AuthError.badCallback) }
+                else if let error { cont.resume(throwing: AuthError.step(String(localized: "Google page"), error)) }
+                else { cont.resume(throwing: AuthError.badCallback) }
             }
             s.presentationContextProvider = self
             s.prefersEphemeralWebBrowserSession = false
@@ -76,12 +94,22 @@ final class AuthService: NSObject, ASWebAuthenticationPresentationContextProvidi
             .map { "\($0.key)=\($0.value.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? "")" }
             .joined(separator: "&")
             .data(using: .utf8)
-        let (data, _) = try await URLSession.shared.data(for: token)
-        struct TokenResponse: Decodable { let id_token: String? }
-        guard let idToken = try JSONDecoder().decode(TokenResponse.self, from: data).id_token else {
-            throw AuthError.noIdToken
+        let data: Data
+        do {
+            (data, _) = try await URLSession.shared.data(for: token)
+        } catch {
+            throw AuthError.step(String(localized: "Google token"), error)
         }
-        return try await APIClient.shared.signIn(idToken: idToken)
+        struct TokenResponse: Decodable { let id_token: String?; let error: String?; let error_description: String? }
+        let parsed = try? JSONDecoder().decode(TokenResponse.self, from: data)
+        if let message = parsed?.error_description ?? parsed?.error { throw AuthError.google(message) }
+        guard let idToken = parsed?.id_token else { throw AuthError.noIdToken }
+        do {
+            return try await APIClient.shared.signIn(idToken: idToken)
+        } catch let e as APIError {
+            if case .transport = e { throw AuthError.step(String(localized: "Server \(Config.backendURL.host() ?? "?")"), e) }
+            throw e
+        }
     }
 
     nonisolated func presentationAnchor(for session: ASWebAuthenticationSession) -> ASPresentationAnchor {
