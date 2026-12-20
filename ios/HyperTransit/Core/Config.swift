@@ -8,7 +8,13 @@ enum Config {
     }
 
     static var backendURL: URL {
-        URL(string: string("HTBackendURL")) ?? URL(string: "http://localhost:3000")!
+        #if DEBUG
+        // CI screenshots point the app at a backend running on the runner (-HTBackendURL launch argument).
+        if let override = UserDefaults.standard.string(forKey: "HTBackendURL"), let url = URL(string: override) {
+            return url
+        }
+        #endif
+        return URL(string: string("HTBackendURL")) ?? URL(string: "http://localhost:3000")!
     }
 
     static var googleClientID: String { string("HTGoogleClientID") }

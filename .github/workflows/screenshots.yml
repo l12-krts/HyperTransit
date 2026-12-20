@@ -1,0 +1,159 @@
+name: iOS screenshots
+
+# Run by hand (Actions → iOS screenshots → Run workflow). Builds the app for the simulator,
+# starts the backend on the runner, installs and opens each screen, and prints every
+# screenshot into the log as compressed base64 JPEG (decode with scripts/ci-screenshots.sh).
+on:
+  workflow_dispatch:
+    inputs:
+      screens:
+        description: "Screens, space-separated (signin home panel lines profile alerts plan line:<id> station:<id> stop:<id>)"
+        default: "signin home panel lines line:oasa:040 station:stasy:συνταγμα-metro profile"
+      appearance:
+        description: "light or dark"
+        default: "light"
+      wait:
+        description: "Seconds to wait on each screen before the screenshot"
+        default: "14"
+
+concurrency:
+  group: screenshots
+  cancel-in-progress: true
+
+jobs:
+  screenshots:
+    runs-on: macos-26
+    timeout-minutes: 60
+    env:
+      BUNDLE_ID: gr.hypertransit.app
+      CI_EMAIL: ci@hypertransit.test
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+
+      - name: Start the backend on the runner
+        working-directory: backend
+        run: |
+          npm ci
+          npm run build
+          cp -R .next/static .next/standalone/.next/static
+          cp -R data .next/standalone/data
+          # A random secret for this run only; the session minted below dies with the runner.
+          secret="$(openssl rand -hex 32)"
+          echo "::add-mask::$secret"
+          echo "SESSION_SECRET=$secret" >> "$GITHUB_ENV"
+          mkdir -p "$RUNNER_TEMP/htdata"
+          (cd .next/standalone && SESSION_SECRET="$secret" ADMIN_EMAIL="$CI_EMAIL" DATA_DIR="$RUNNER_TEMP/htdata" \
+            PORT=3000 HOSTNAME=127.0.0.1 nohup node server.js > "$RUNNER_TEMP/backend.log" 2>&1 &)
+          for i in $(seq 1 60); do curl -fsS http://127.0.0.1:3000/api/health && break; sleep 1; done
+          curl -fsS http://127.0.0.1:3000/api/health >/dev/null || { tail -50 "$RUNNER_TEMP/backend.log"; exit 1; }
+          token="$(SESSION_SECRET="$secret" node scripts/mint-session.mjs "$CI_EMAIL")"
+          echo "::add-mask::$token"
+          echo "DEMO_TOKEN=$token" >> "$GITHUB_ENV"
+          # Warm the caches the first screens need.
+          for p in lines network stops alerts; do
+            curl -fsS -o /dev/null -w "$p %{http_code} %{time_total}s\n" -H "Authorization: Bearer $token" "http://127.0.0.1:3000/api/$p" || true
+          done
+
+      - name: Select Xcode 26
+        run: sudo xcode-select -s "$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)"
+
+      - name: Install tools
+        run: brew install xcodegen xcbeautify
+
+      - name: Write Secrets.xcconfig from repository secrets
+        working-directory: ios
+        env:
+          MAPBOX_PUBLIC_TOKEN: ${{ secrets.MAPBOX_PUBLIC_TOKEN }}
+          GOOGLE_IOS_CLIENT_ID: ${{ secrets.GOOGLE_IOS_CLIENT_ID }}
+        run: |
+          reversed="com.googleusercontent.apps.${GOOGLE_IOS_CLIENT_ID%.apps.googleusercontent.com}"
+          umask 077
+          {
+            echo "MAPBOX_PUBLIC_TOKEN = $MAPBOX_PUBLIC_TOKEN"
+            echo "GOOGLE_IOS_CLIENT_ID = $GOOGLE_IOS_CLIENT_ID"
+            echo "GOOGLE_REVERSED_CLIENT_ID = $reversed"
+            # xcconfig treats // as a comment; $() keeps it a URL.
+            echo 'BACKEND_URL = http:/$()/127.0.0.1:3000'
+          } > Config/Secrets.xcconfig
+          [ -n "$MAPBOX_PUBLIC_TOKEN" ] || echo "::warning::MAPBOX_PUBLIC_TOKEN secret is empty: the map will not load"
+
+      - name: Build for the simulator
+        working-directory: ios
+        run: |
+          set -o pipefail
+          xcodegen generate
+          xcodebuild build \
+            -project HyperTransit.xcodeproj -scheme HyperTransit -configuration Debug \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build ARCHS=arm64 ONLY_ACTIVE_ARCH=NO \
+            CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= \
+            | tee build.log | xcbeautify || (tail -200 build.log; exit 1)
+
+      - name: Boot a simulator
+        run: |
+          udid="$(xcrun simctl list devices available -j | python3 -c '
+          import json, sys
+          devs = [d for rt, ds in json.load(sys.stdin)["devices"].items() if "iOS" in rt for d in ds]
+          pick = next((d for d in devs if d["name"] == "iPhone 17 Pro"), None) or next(d for d in devs if d["name"].startswith("iPhone"))
+          print(pick["udid"])')"
+          echo "UDID=$udid" >> "$GITHUB_ENV"
+          xcrun simctl boot "$udid"
+          xcrun simctl bootstatus "$udid" -b
+          xcrun simctl ui "$udid" appearance "${{ inputs.appearance }}"
+          xcrun simctl status_bar "$udid" override --time 9:41 --dataNetwork 5g --wifiBars 3 --cellularBars 4 --batteryState charged --batteryLevel 100
+          # Syntagma square.
+          xcrun simctl location "$udid" set 37.9755,23.7348
+          xcrun simctl install "$udid" ios/build/Build/Products/Debug-iphonesimulator/HyperTransit.app
+          xcrun simctl privacy "$udid" grant location "$BUNDLE_ID"
+          xcrun simctl privacy "$udid" grant location-always "$BUNDLE_ID" || true
+
+      - name: Take screenshots
+        env:
+          SCREENS: ${{ inputs.screens }}
+          WAIT: ${{ inputs.wait }}
+        run: |
+          mkdir -p shots
+          n=0
+          for screen in $SCREENS; do
+            n=$((n+1))
+            name="$(printf '%02d' $n)-$(echo "$screen" | tr ':/' '__' | LC_ALL=C tr -cd 'A-Za-z0-9_.-')"
+            xcrun simctl terminate "$UDID" "$BUNDLE_ID" 2>/dev/null || true
+            if [ "$screen" = signin ]; then
+              xcrun simctl launch "$UDID" "$BUNDLE_ID" -HTBackendURL http://127.0.0.1:3000 >/dev/null
+            else
+              xcrun simctl launch "$UDID" "$BUNDLE_ID" -HTBackendURL http://127.0.0.1:3000 \
+                -HTDemoToken "$DEMO_TOKEN" -HTScreen "$screen" >/dev/null
+            fi
+            sleep "$WAIT"
+            xcrun simctl io "$UDID" screenshot "shots/$name.png" >/dev/null
+            sips -Z 720 -s format jpeg -s formatOptions 55 "shots/$name.png" --out "shots/$name.jpg" >/dev/null
+            echo "$screen → $name.jpg ($(wc -c < "shots/$name.jpg") bytes)"
+          done
+
+      - name: Print screenshots (base64 JPEG)
+        run: |
+          echo "Decode locally: scripts/ci-screenshots.sh ${{ github.run_id }}"
+          for f in shots/*.jpg; do
+            echo "::group::$(basename "$f")"
+            echo "=====BEGIN $(basename "$f")====="
+            base64 -i "$f" -b 1000
+            echo "=====END $(basename "$f")====="
+            echo "::endgroup::"
+          done
+
+      - name: Backend log
+        if: always()
+        run: tail -100 "$RUNNER_TEMP/backend.log" || true
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screenshots
+          path: shots/
+          retention-days: 14

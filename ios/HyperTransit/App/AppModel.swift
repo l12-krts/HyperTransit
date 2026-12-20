@@ -89,7 +89,13 @@ final class AppModel {
 
     func bootstrap() async {
         await APIClient.shared.setUnauthorizedHandler { [weak self] in self?.signOut() }
-        guard let token = Keychain.get("session") else {
+        var stored = Keychain.get("session")
+        #if DEBUG
+        // CI screenshots: a throwaway session minted on the runner's own backend (-HTDemoToken launch argument).
+        // Used directly, so it works even where an unsigned simulator build has no keychain access.
+        if let demo = UserDefaults.standard.string(forKey: "HTDemoToken"), !demo.isEmpty { stored = demo }
+        #endif
+        guard let token = stored else {
             auth = .signedOut
             return
         }
@@ -97,6 +103,9 @@ final class AppModel {
         do {
             auth = .signedIn(try await APIClient.shared.me())
             await afterSignIn()
+            #if DEBUG
+            openScreenshotRoute()
+            #endif
         } catch APIError.transport {
             // Offline: trust the stored session and use cached data.
             auth = .signedIn(User(email: "", name: nil, picture: nil, isAdmin: false))
@@ -265,3 +274,26 @@ final class AppModel {
         if let a = try? await APIClient.shared.alerts() { alerts = a }
     }
 }
+
+#if DEBUG
+extension AppModel {
+    /// CI screenshots: `-HTScreen <name>` opens a screen right after launch.
+    /// Names: home, panel, lines, profile, alerts, plan, line:<id>, station:<id>, stop:<id>.
+    func openScreenshotRoute() {
+        guard let screen = UserDefaults.standard.string(forKey: "HTScreen"), !screen.isEmpty else { return }
+        let parts = screen.split(separator: ":", maxSplits: 1).map(String.init)
+        let arg = parts.count > 1 ? parts[1] : ""
+        switch parts[0] {
+        case "panel": detent = SheetDetent.medium
+        case "lines": path = [.lines]
+        case "profile": path = [.profile]
+        case "alerts": path = [.alerts]
+        case "plan": path = [.plan(nil)]
+        case "line": path = [.line(arg)]
+        case "station": path = [.station(arg)]
+        case "stop": path = [.stop(arg)]
+        default: break
+        }
+    }
+}
+#endif
