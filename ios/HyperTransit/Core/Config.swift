@@ -14,7 +14,9 @@ enum Config {
             return url
         }
         #endif
-        return URL(string: string("HTBackendURL")) ?? URL(string: "http://localhost:3000")!
+        // Strip stray escaping that a build script may leave behind (e.g. "https:\/\/host").
+        let raw = string("HTBackendURL").replacingOccurrences(of: "\\", with: "")
+        return URL(string: raw) ?? URL(string: "http://localhost:3000")!
     }
 
     static var googleClientID: String { string("HTGoogleClientID") }
