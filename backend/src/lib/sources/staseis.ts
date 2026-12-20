@@ -15,7 +15,7 @@ const flip = (p: LatLon): [number, number] => [p[1], p[0]];
 interface SLine {
   id: string;
   mode: string;
-  label: string;
+  label: string | null; // null for the Proastiakos lines
   name: string;
   name_en: string | null;
   color: string;
@@ -62,10 +62,17 @@ interface SArrival {
 const MODES: Mode[] = ["metro", "tram", "suburban", "rail", "bus", "trolley", "municipal"];
 const toMode = (m: string): Mode => (MODES.includes(m as Mode) ? (m as Mode) : "bus");
 
+/** Proastiakos lines arrive without a label upstream; these are Hellenic Train's own line numbers. */
+const SUBURBAN_LABELS: Record<string, string> = {
+  "proastiakos:PIRAIR": "A1",
+  "proastiakos:CHALKIDA": "A3",
+  "proastiakos:KIATO": "A4",
+};
+
 export const mapLine = (l: SLine): Line => ({
   id: l.id,
   mode: toMode(l.mode),
-  label: l.label,
+  label: l.label || SUBURBAN_LABELS[l.id] || l.id.split(":").pop() || l.id,
   name: l.name,
   nameEn: l.name_en,
   color: l.color,

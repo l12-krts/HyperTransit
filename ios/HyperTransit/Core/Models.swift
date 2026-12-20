@@ -47,6 +47,26 @@ struct Line: Codable, Identifiable, Hashable, Sendable {
     let textColor: String
     let source: String
 
+    init(id: String, mode: Mode, label: String, name: String, nameEn: String?, color: String, textColor: String, source: String) {
+        (self.id, self.mode, self.label, self.name, self.nameEn) = (id, mode, label, name, nameEn)
+        (self.color, self.textColor, self.source) = (color, textColor, source)
+    }
+
+    /// Tolerant: one odd line upstream (missing label, unknown mode) must not empty the whole list.
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decode(String.self, forKey: .id)
+        mode = (try? c.decode(Mode.self, forKey: .mode)) ?? .bus
+        let name = (try? c.decodeIfPresent(String.self, forKey: .name)) ?? nil
+        label = ((try? c.decodeIfPresent(String.self, forKey: .label)) ?? nil).flatMap { $0.isEmpty ? nil : $0 }
+            ?? id.split(separator: ":").last.map(String.init) ?? id
+        self.name = name ?? label
+        nameEn = (try? c.decodeIfPresent(String.self, forKey: .nameEn)) ?? nil
+        color = ((try? c.decodeIfPresent(String.self, forKey: .color)) ?? nil) ?? "#6B7280"
+        textColor = ((try? c.decodeIfPresent(String.self, forKey: .textColor)) ?? nil) ?? "#FFFFFF"
+        source = ((try? c.decodeIfPresent(String.self, forKey: .source)) ?? nil) ?? ""
+    }
+
     func displayName(greek: Bool) -> String { greek ? name : (nameEn ?? name) }
     var tint: Color { Color(hex: color) }
     var foreground: Color { Color(hex: textColor) }
