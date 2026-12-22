@@ -63,9 +63,11 @@ actor APIClient {
         method: String = "GET",
         query: [String: String] = [:],
         body: (any Encodable)? = nil,
+        fresh: Bool = false,
         as: T.Type = T.self
     ) async throws -> T {
-        let req = try request(path, method: method, query: query, body: body)
+        var req = try request(path, method: method, query: query, body: body)
+        if fresh { req.cachePolicy = .reloadIgnoringLocalCacheData }
         let (data, response): (Data, URLResponse)
         do {
             (data, response) = try await session.data(for: req)
@@ -152,11 +154,11 @@ extension APIClient {
 
     func me() async throws -> User { try await send("/me", as: MeResponse.self).user }
 
-    func lines() async throws -> [Line] { try await send("/lines", as: LinesResponse.self).lines }
+    func lines() async throws -> [Line] { try await send("/lines", fresh: true, as: LinesResponse.self).lines }
     func line(_ id: String) async throws -> LineDetail { try await send("/lines/\(Self.seg(id))") }
     func vehicles(line id: String) async throws -> VehiclesResponse { try await send("/lines/\(Self.seg(id))/vehicles") }
 
-    func stopIndex() async throws -> [Stop] { try await send("/stops", as: StopIndexResponse.self).stops }
+    func stopIndex() async throws -> [Stop] { try await send("/stops", fresh: true, as: StopIndexResponse.self).stops }
     func stop(_ id: String) async throws -> StopDetail { try await send("/stops/\(Self.seg(id))") }
     func vehicles(stop id: String) async throws -> VehiclesResponse { try await send("/stops/\(Self.seg(id))/vehicles") }
 

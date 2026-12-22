@@ -18,7 +18,10 @@ final class Catalog {
 
     private let cacheDir = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
         .appending(path: "catalog", directoryHint: .isDirectory)
-    private let maxAge: TimeInterval = 6 * 3600
+    /// Opening the app asks the server again after this long, so new lines and stops show the same day.
+    private let maxAge: TimeInterval = 15 * 60
+    /// The rail map only changes when a metro or tram line does.
+    private let networkMaxAge: TimeInterval = 6 * 3600
 
     // MARK: Loading
 
@@ -42,7 +45,7 @@ final class Catalog {
                 write(fresh.map(CachedStop.init), "stops.json")
             }
         }
-        if !isFresh("network.geojson") || networkGeoJSON == nil {
+        if !isFresh("network.geojson", for: networkMaxAge) || networkGeoJSON == nil {
             if let data = try? await APIClient.shared.networkGeoJSON(), !data.isEmpty {
                 networkGeoJSON = data
                 try? data.write(to: cacheDir.appending(path: "network.geojson"))
@@ -54,7 +57,7 @@ final class Catalog {
     private func apply(lines new: [Line]) {
         lines = new
         linesById = Dictionary(new.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
-        foldedLines = new.map { ($0, GreekText.fold("\($0.label) \($0.name) \($0.nameEn ?? "")")) }
+        foldedLines = new.map { ($0, GreekText.fold("\($0.label) \($0.name) \($0.nameEn ?? "") \($0.operator ?? "") \($0.operatorEn ?? "")")) }
     }
 
     private func apply(stops new: [Stop]) {
@@ -131,10 +134,10 @@ final class Catalog {
 
     // MARK: Disk cache
 
-    private func isFresh(_ name: String) -> Bool {
+    private func isFresh(_ name: String, for age: TimeInterval? = nil) -> Bool {
         let url = cacheDir.appending(path: name)
         guard let date = (try? FileManager.default.attributesOfItem(atPath: url.path()))?[.modificationDate] as? Date else { return false }
-        return Date().timeIntervalSince(date) < maxAge
+        return Date().timeIntervalSince(date) < (age ?? maxAge)
     }
 
     private func read<T: Decodable>(_ name: String) -> T? {
