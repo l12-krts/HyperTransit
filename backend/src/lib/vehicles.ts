@@ -4,6 +4,7 @@
 //   proastiakos:*  → staseis suburban (GPS from railway.gov.gr)
 //   ose:*          → railway.gov.gr stream directly
 
+import { mergeArrivals, resolveArrivals, timetableRoutes } from "./arrivals";
 import { haversine } from "./geo";
 import { nowSec } from "./http";
 import * as oasa from "./sources/oasa";
@@ -51,27 +52,18 @@ export async function arrivalsForStop(stopId: string): Promise<{ stop: Stop | nu
   // Overlay OASA live predictions on top of the timetable.
   try {
     const details = await Promise.all(base.stop.lines.map((l) => staseis.lineDetail(l).catch(() => null)));
-    const routeToLine = new Map<string, string>();
-    const headsignByRoute = new Map<string, string>();
-    for (const d of details) {
-      if (!d) continue;
-      for (const p of d.patterns) {
-        const rc = p.id.replace(/^oasa:/, "");
-        routeToLine.set(rc, d.line.id);
-        headsignByRoute.set(rc, p.headsign);
-      }
-    }
-    const live = await oasa.stopArrivals(stopId.slice(5), routeToLine);
+    const code = stopId.slice(5);
+    const here = new Set(base.stop.lines);
+    const { arrivals: live, unresolved } = await resolveArrivals(
+      stopId,
+      await oasa.stopPredictions(code),
+      timetableRoutes(details),
+      () => oasa.stopRoutes(code),
+      async (id) => here.has(id) || (await staseis.lines().catch(() => [])).some((l) => l.id === id),
+    );
+    if (unresolved.length > 0) console.warn(`OASA arrivals ${stopId}: no line for route ${unresolved.join(", ")}`);
     if (live.length === 0) return base;
-    const liveLines = new Set(live.map((a) => a.line));
-    const horizon = Math.max(...live.map((a) => a.at));
-    // Live predictions replace timetable rows for the same line within the live horizon.
-    const rest = base.arrivals.filter((a) => !(liveLines.has(a.line) && a.at <= horizon + 60));
-    const enriched = live.map((a) => ({
-      ...a,
-      headsign: a.headsign ?? headsignByRoute.get(a.vehicle ?? "") ?? null,
-    }));
-    return { stop: base.stop, arrivals: [...enriched, ...rest].sort((a, b) => a.at - b.at) };
+    return { stop: base.stop, arrivals: mergeArrivals(live, base.arrivals) };
   } catch (err) {
     console.warn(`OASA arrivals ${stopId}:`, (err as Error).message);
     return base;
