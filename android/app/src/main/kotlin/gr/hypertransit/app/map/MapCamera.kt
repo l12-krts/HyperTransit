@@ -97,13 +97,13 @@ internal class MapCamera(private val view: MapView, private val inertia: CameraI
     fun route(route: FocusRoute?) {
         if (route?.id == Memory.route) return
         Memory.route = route?.id
-        if (route != null) fit(route.coordinates)
+        if (route != null) fit(route.coordinates) { Memory.route == route.id }
     }
 
     fun itinerary(it: Itinerary?) {
         if (it == Memory.itinerary) return
         Memory.itinerary = it
-        if (it != null) fit(it.legs.flatMap { leg -> leg.drawnCoordinates })
+        if (it != null) fit(it.legs.flatMap { leg -> leg.drawnCoordinates }) { Memory.itinerary == it }
     }
 
     /** Back to the rider, whenever [token] has changed. */
@@ -132,7 +132,8 @@ internal class MapCamera(private val view: MapView, private val inertia: CameraI
         )
     }
 
-    private fun fit(coordinates: List<LatLon>) {
+    /** Mapbox works the view out in its own time; [wanted] tells whether it is still open by then. */
+    private fun fit(coordinates: List<LatLon>, wanted: () -> Boolean) {
         if (coordinates.size < 2) return
         // Asked for before the map had its size, the margins would come out as zero.
         view.doOnLayout {
@@ -144,7 +145,7 @@ internal class MapCamera(private val view: MapView, private val inertia: CameraI
                 EdgeInsets(p.top, p.side, p.bottom, p.side),
                 null,
                 null,
-            ) { camera -> if (camera.center != null) fly(1000, camera.toBuilder().padding(none).build()) }
+            ) { camera -> if (camera.center != null && wanted()) fly(1000, camera.toBuilder().padding(none).build()) }
         }
     }
 

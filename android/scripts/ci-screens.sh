@@ -107,13 +107,13 @@ if [ -z "${SCREENS:-}" ] && [[ "$part" == all || "$part" == touch ]]; then
     sleep 2.5
     adb exec-out screencap -p > "$out/tour-$(printf '%02d' $t)-$1.png"
   }
-  step drag-to-medium swipe 402 1610 402 1000 250
-  step drag-to-large swipe 402 1000 402 300 250
+  step drag-to-medium swipe 402 1610 402 1000 600
+  step drag-to-large swipe 402 1000 402 300 600
   step scrolled swipe 402 1400 402 700 300
   step back-to-pill keyevent BACK
   step long-press-pin swipe 402 700 402 700 900
   step pin-back keyevent BACK
-  step pin-pill swipe 402 1000 402 1650 250
+  step pin-pill swipe 402 1000 402 1650 600
   step lines-window tap 80 164
   step line-from-window tap 300 590
   step line-back keyevent BACK
@@ -146,7 +146,7 @@ for text, a, b, c, d in re.findall(r"text=\"([^\"]*)\"[^>]*bounds=\"\[(\d+),(\d+
   sleep 14
   tap_text Directions
   sleep 10
-  adb shell input swipe 402 1000 402 300 250 # the routes are under the form
+  adb shell input swipe 402 1000 402 300 600 # the routes are under the form
   sleep 4
   snap trip-1-routes
   tap_text Leaves

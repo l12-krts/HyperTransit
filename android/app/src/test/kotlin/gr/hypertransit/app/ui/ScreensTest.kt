@@ -329,6 +329,14 @@ class ScreensTest {
         }
         compose.waitForIdle()
         compose.onNodeWithText("Cancel").assertDoesNotExist()
+        // A flick with no move in between.
+        hint.performTouchInput {
+            down(center)
+            updatePointerTo(0, center + Offset(0f, 400f))
+            up()
+        }
+        compose.waitForIdle()
+        compose.onNodeWithText("Cancel").assertDoesNotExist()
         hint.performClick()
         waitFor { model.detent == Detent.LARGE }
         await("Cancel")

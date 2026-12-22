@@ -61,7 +61,10 @@ fun SearchField(query: TextFieldState, placeholder: String, modifier: Modifier =
         Box(Modifier.weight(1f)) {
             val field = Modifier.fillMaxWidth().focusRequester(focus).onFocusChanged { focused = it.isFocused }
             PlainTextField(query, placeholder, field, KeyboardType.Text, ImeAction.Search) { keyboard?.hide() }
-            if (!focused) Box(Modifier.matchParentSize().pointerInput(Unit) { detectTapGestures { focus.requestFocus() } })
+            if (!focused) Box(Modifier.matchParentSize().pointerInput(Unit) {
+                // A flick can be over before a move is seen, and then ends elsewhere.
+                detectTapGestures { if (it.y >= 0 && it.y <= size.height) focus.requestFocus() }
+            })
         }
         if (query.text.isNotEmpty()) {
             Box(
