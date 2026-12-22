@@ -5,6 +5,7 @@
 #   TS_AUTHKEY            Tailscale auth key (admin console → Settings → Keys)
 #   ADMIN_EMAIL           your Google account email (whitelist owner)
 #   GOOGLE_IOS_CLIENT_ID  …apps.googleusercontent.com
+#   GOOGLE_WEB_CLIENT_ID  optional, only for the Android app: the "Web application" client
 #   SESSION_SECRET        long random string: openssl rand -hex 32
 #
 # Result: a NEW tailnet device called "hypertransit", with Funnel serving only this
@@ -23,6 +24,8 @@ services:
     environment:
       ADMIN_EMAIL: ${ADMIN_EMAIL:?set ADMIN_EMAIL}
       GOOGLE_IOS_CLIENT_ID: ${GOOGLE_IOS_CLIENT_ID:?set GOOGLE_IOS_CLIENT_ID}
+      # Optional: accepts sign-ins from the Android app too.
+      GOOGLE_WEB_CLIENT_ID: ${GOOGLE_WEB_CLIENT_ID:-}
       SESSION_SECRET: ${SESSION_SECRET:?set SESSION_SECRET}
       DATA_DIR: /data
       # Optional self-hosted router; without it trip planning falls back to staseis.
