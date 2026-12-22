@@ -243,6 +243,9 @@ data class Arrival(
 ) {
     val id: String get() = "$line|${vehicle ?: ""}|${at.toLong()}"
     val isLive: Boolean get() = kind == PositionKind.GPS
+
+    /** OASA sometimes predicts a route the backend has no line for: there is no number or destination to show. */
+    val isNameless: Boolean get() = ":route:" in line && headsign.isNullOrEmpty()
 }
 
 @Serializable

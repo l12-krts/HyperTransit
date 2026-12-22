@@ -150,13 +150,13 @@ for text, a, b, c, d in re.findall(r"text=\"([^\"]*)\"[^>]*bounds=\"\[(\d+),(\d+
   sleep 4
   snap trip-1-routes
   tap_text Leaves
-  sleep 4
+  sleep 30 # the map of a slow emulator is far behind the rest of the screen
   snap trip-2-itinerary
   tap_text Start
   sleep 5
   snap trip-3-started
   adb shell cmd statusbar expand-notifications
-  sleep 3
+  sleep 8
   snap trip-4-notification
   adb shell cmd statusbar collapse
   adb shell input keyevent HOME

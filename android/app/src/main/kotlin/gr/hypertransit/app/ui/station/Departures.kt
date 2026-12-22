@@ -37,7 +37,7 @@ data class DepartureGroup(val line: String, val headsign: String, val times: Lis
     companion object {
         /** What leaves in the next 90 minutes, soonest first. */
         fun of(arrivals: List<Arrival>, now: Double): List<DepartureGroup> = arrivals
-            .filter { it.at > now - 30 && it.at < now + 90 * 60 }
+            .filter { !it.isNameless && it.at > now - 30 && it.at < now + 90 * 60 }
             .sortedBy { it.at }
             .groupBy { it.line to (it.headsign ?: "") }
             .map { (key, times) -> DepartureGroup(key.first, key.second, times) }
@@ -63,7 +63,7 @@ fun DeparturesBoard(arrivals: List<Arrival>?) {
                         if (line != null) LineBadge(line)
                         Column(Modifier.weight(1f), Arrangement.spacedBy(2.dp)) {
                             Text(
-                                g.headsign.ifEmpty { line?.displayName(prefersGreek) ?: g.line.substringAfter(':') }, color = HT.colors.primary,
+                                g.headsign.ifEmpty { line?.displayName(prefersGreek) ?: "" }, color = HT.colors.primary,
                                 style = HT.type.subheadline.weight(FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis,
                             )
                             if (g.times.size > 1) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

@@ -164,7 +164,7 @@ private fun NearbyDepartures() {
         if (at != null) {
             // One board per name: both sides of a street share it.
             val picks = model.catalog.nearbyStops(at, 600.0, 12).map { it.first }.distinctBy { it.name }.take(3)
-            boards = coroutineScope { picks.map { async { Board(it, attempt { model.api.stop(it.id) }?.arrivals.orEmpty()) } }.awaitAll() }
+            boards = coroutineScope { picks.map { async { Board(it, attempt { model.api.stop(it.id) }?.arrivals.orEmpty().filter { a -> !a.isNameless }) } }.awaitAll() }
         }
         loading = false
     }

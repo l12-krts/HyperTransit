@@ -39,6 +39,7 @@ class PageLogicTest {
         assertEquals(listOf("a North", "b East", "a South"), groups.map { "${it.line} ${it.headsign}" })
         assertEquals(listOf(3, 20), groups[0].times.map { ((it.at - now) / 60).toInt() })
         assertEquals(1, groups[1].times.size)
+        assertEquals(listOf("oasa:040"), DepartureGroup.of(listOf(at("oasa:route:2052", "", 4), at("oasa:040", "", 9)), now).map { it.line })
     }
 
     @Test fun `mode chips never leave nothing selected`() {
