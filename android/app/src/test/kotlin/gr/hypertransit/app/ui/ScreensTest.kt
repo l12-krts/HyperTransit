@@ -312,6 +312,28 @@ class ScreensTest {
         waitFor { model.detent != Detent.COLLAPSED }
     }
 
+    @Test fun `dragging the pill by its search field`() {
+        launch()
+        val hint = compose.onNodeWithText("Search stations", substring = true)
+        hint.performTouchInput { swipeUp(startY = centerY, endY = centerY - 900, durationMillis = 250) }
+        waitFor { model.detent != Detent.COLLAPSED }
+        compose.waitForIdle()
+        assertEquals(Detent.MEDIUM, model.detent)
+        compose.onNodeWithText("Cancel").assertDoesNotExist()
+        // A slow phone may see the finger rest before it sees it move.
+        hint.performTouchInput {
+            down(center)
+            advanceEventTime(600)
+            repeat(10) { moveBy(Offset(0f, -60f)) }
+            up()
+        }
+        compose.waitForIdle()
+        compose.onNodeWithText("Cancel").assertDoesNotExist()
+        hint.performClick()
+        waitFor { model.detent == Detent.LARGE }
+        await("Cancel")
+    }
+
     @Test fun `system back`() {
         launch()
         open(Route.Line("oasa:314"))

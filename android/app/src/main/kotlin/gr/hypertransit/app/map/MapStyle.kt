@@ -42,7 +42,8 @@ internal class MapStyle(
     private var applied: Map<String, Value> = emptyMap()
     private var hasImages = false
     private var hasLayers = false
-    private var loaded = false
+    var loaded = false
+        private set
 
     fun load() {
         map.subscribeMapLoadingError { e ->

@@ -1,9 +1,11 @@
 package gr.hypertransit.app.ui.components
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -16,9 +18,17 @@ import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
@@ -33,17 +43,26 @@ import gr.hypertransit.app.ui.theme.HT
 import gr.hypertransit.app.ui.theme.Sym
 import gr.hypertransit.app.ui.theme.SymIcon
 
-/** Capsule search field with a magnifier and a clear button. */
+/**
+ * Capsule search field with a magnifier and a clear button. Until it is in use only a tap reaches it: left to
+ * itself, a text field also takes a finger that rests before it drags the sheet.
+ */
 @Composable
 fun SearchField(query: TextFieldState, placeholder: String, modifier: Modifier = Modifier, height: Dp = 48.dp) {
     val keyboard = LocalSoftwareKeyboardController.current
+    val focus = remember { FocusRequester() }
+    var focused by remember { mutableStateOf(false) }
     Row(
         modifier.background(HT.colors.control, CircleShape).heightIn(min = height).padding(start = 14.dp, end = 4.dp),
         Arrangement.spacedBy(8.dp),
         Alignment.CenterVertically,
     ) {
         SymIcon(Sym.Search, size = 21.dp, tint = HT.colors.secondary)
-        PlainTextField(query, placeholder, Modifier.weight(1f), KeyboardType.Text, ImeAction.Search) { keyboard?.hide() }
+        Box(Modifier.weight(1f)) {
+            val field = Modifier.fillMaxWidth().focusRequester(focus).onFocusChanged { focused = it.isFocused }
+            PlainTextField(query, placeholder, field, KeyboardType.Text, ImeAction.Search) { keyboard?.hide() }
+            if (!focused) Box(Modifier.matchParentSize().pointerInput(Unit) { detectTapGestures { focus.requestFocus() } })
+        }
         if (query.text.isNotEmpty()) {
             Box(
                 Modifier.pressable(CircleShape, 0.9f) {

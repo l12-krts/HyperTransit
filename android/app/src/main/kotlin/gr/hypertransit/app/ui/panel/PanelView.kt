@@ -159,6 +159,8 @@ private fun NearbyDepartures() {
     val spot = here?.let { Triple((it.lat * 1000).roundToInt(), (it.lon * 1000).roundToInt(), model.catalog.stops.size) }
     PageEffect(spot) {
         val at = model.location.coordinate
+        // Still downloading the stops: nothing can be said about them yet.
+        if (at != null && model.catalog.stops.isEmpty()) return@PageEffect
         if (at != null) {
             // One board per name: both sides of a street share it.
             val picks = model.catalog.nearbyStops(at, 600.0, 12).map { it.first }.distinctBy { it.name }.take(3)

@@ -2,18 +2,28 @@ package gr.hypertransit.app.map
 
 import android.content.Context
 import android.view.Gravity
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableDoubleStateOf
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -69,6 +79,18 @@ fun TransitMap(modifier: Modifier = Modifier) {
         onRelease = { it.close() },
     )
     LifecycleStartEffect(map) { onStopOrDispose { map.camera.save() } }
+
+    // The map's surface is black until its style is there: the color of its land covers that.
+    var drawn by remember(map) { mutableStateOf(false) }
+    if (!drawn) {
+        DisposableEffect(map) {
+            val frames = map.view.mapboxMap.subscribeRenderFrameFinished { if (map.style.loaded) drawn = true }
+            onDispose { frames.cancel() }
+        }
+    }
+    AnimatedVisibility(!drawn, modifier, enter = EnterTransition.None, exit = fadeOut(tween(300))) {
+        Box(Modifier.fillMaxSize().background(if (HT.colors.isDark) Color(0xFF2B2F43) else Color(0xFFF4F0EF)))
+    }
 
     MapOrnaments(map, height)
     MapOptions(map)

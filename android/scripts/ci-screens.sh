@@ -13,7 +13,7 @@ port="${BACKEND_PORT:-3000}"
 part="${PART:-all}"
 pages="signin home panel lines station:stasy:συνταγμα-metro stop:oasa:10361 indoor:stasy:συνταγμα-metro
   plan alerts profile whitelist about search:syntagma"
-lines="line:oasa:040 line:oasa:314 line:oasa:314~1@collapsed line:stasy:M3@collapsed line:oasa:040@closed video/pin:37.9871,23.7318"
+lines="line:oasa:040 line:oasa:314 line:oasa:314~1@collapsed line:stasy:M3@collapsed line:oasa:040@closed video/pin:37.9782,23.7338"
 looks="dark/home dark/panel dark/line:oasa:314 dark/station:stasy:συνταγμα-metro el/panel el/profile el/line:oasa:314 dark,el/plan"
 case "$part" in
   pages) default="$pages" ;;
@@ -57,6 +57,7 @@ adb logcat -c
 # The first launch downloads the stop index and map tiles.
 launch home
 sleep 30
+adb exec-out screencap -p > "$out/00-first-launch.png"
 statusbar
 
 n=0
@@ -76,7 +77,7 @@ for item in ${SCREENS:-$default}; do
   rec=""
   case "$options" in *,video,*) adb shell screenrecord --time-limit 25 /sdcard/rec.mp4 & rec=$! ;; esac
   launch "$screen"
-  case "$screen" in *@closed) sleep 16 ;; line:* | pin:* | *@collapsed) sleep 14 ;; *) sleep 11 ;; esac
+  case "$screen" in *@closed) sleep 24 ;; line:* | pin:* | *@collapsed) sleep 14 ;; *) sleep 11 ;; esac
   adb exec-out screencap -p > "$out/$name.png"
   if [ -n "$rec" ]; then
     wait "$rec"
@@ -96,9 +97,9 @@ if [ -z "${SCREENS:-}" ] && [[ "$part" == all || "$part" == touch ]]; then
   light=day
   adb shell cmd uimode night no >/dev/null
   adb shell cmd locale set-app-locales "$pkg" --locales en-US >/dev/null
-  adb shell screenrecord --time-limit 60 /sdcard/tour.mp4 & rec=$!
+  adb shell screenrecord --time-limit 75 /sdcard/tour.mp4 & rec=$!
   launch home
-  sleep 8
+  sleep 14
   t=0
   step() { # name, then an "input" command
     t=$((t + 1))
@@ -144,7 +145,9 @@ for text, a, b, c, d in re.findall(r"text=\"([^\"]*)\"[^>]*bounds=\"\[(\d+),(\d+
   launch pin:37.9420,23.6465
   sleep 14
   tap_text Directions
-  sleep 14
+  sleep 10
+  adb shell input swipe 402 1000 402 300 250 # the routes are under the form
+  sleep 4
   snap trip-1-routes
   tap_text Leaves
   sleep 4
