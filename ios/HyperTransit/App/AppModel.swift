@@ -419,7 +419,7 @@ extension AppModel {
             liveActivities.pin(v, line: line)
             return
         }
-        var options = PlanOptions()
+        var options = APIClient.PlanOptions()
         options.modes = [.bus, .trolley]
         guard let plan = try? await APIClient.shared.plan(from: (37.9755, 23.7348), to: (38.0030, 23.7480), options: options) else { return print("HTLIVE no plan") }
         let long = plan.itineraries.first { $0.legs.contains { $0.kind == .ride && ($0.stops ?? 0) >= 6 } }
