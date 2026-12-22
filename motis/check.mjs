@@ -25,7 +25,10 @@ for (const [name, from, to] of TRIPS) {
         `  ${Math.round(it.durationSec / 60)} min: ` +
           it.legs.map((l) => (l.kind === "walk" ? `walk ${l.distanceM}m` : `${l.mode} ${l.lineLabel} [${l.line} ${l.color}] ${l.from.stop} "${l.from.name}" → ${l.to.stop} "${l.to.name}" ${l.shape.length}pt`)).join(" | "),
       );
-    if (!extra.includes("modes") && (d.planner !== "motis" || !d.itineraries?.some((i) => i.legs.some((l) => l.kind === "ride")))) bad++;
+    if (extra.includes("modes")) {
+      const rides = (d.itineraries ?? []).flatMap((i) => i.legs).filter((l) => l.kind === "ride");
+      if (d.planner !== "motis" || rides.some((l) => l.mode !== "metro")) bad++;
+    } else if (d.planner !== "motis" || !d.itineraries?.some((i) => i.legs.some((l) => l.kind === "ride"))) bad++;
   }
 }
 if (bad) {

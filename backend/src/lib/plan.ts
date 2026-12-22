@@ -320,7 +320,8 @@ async function planStaseis(q: PlanQuery): Promise<PlanResult> {
 export async function plan(q: PlanQuery): Promise<PlanResult> {
   try {
     const r = await planMotis(q);
-    if (r.itineraries.length > 0) return r;
+    // With a mode filter, nothing found is the answer: the fallback would ignore the filter.
+    if (r.itineraries.length > 0 || q.modes?.length) return r;
   } catch (err) {
     console.warn("MOTIS unavailable, falling back:", (err as Error).message);
   }
