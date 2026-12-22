@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Interchange H, see design/logo. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp" android:viewportWidth="256" android:viewportHeight="256">
+    <group android:translateX="0" android:translateY="0">
+        <path android:pathData="M64,52 V204 M192,52 V204" android:strokeColor="#FFFFFF" android:strokeWidth="38" android:strokeLineCap="round" />
+        <path android:pathData="M64,128 H100 M156,128 H192" android:strokeColor="#FFFFFF" android:strokeWidth="38" />
+        <path android:fillColor="#FFFFFF" android:fillType="evenOdd" android:pathData="M128,90a38,38 0 1 1 0,76a38,38 0 1 1 0,-76Z M128,111a17,17 0 1 0 0,34a17,17 0 1 0 0,-34Z" />
+    </group>
+</vector>
