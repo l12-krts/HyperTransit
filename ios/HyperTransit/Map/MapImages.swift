@@ -19,6 +19,23 @@ enum MapImages {
         return StyleImage(id: "vehicle-arrow", image: img, sdf: true)
     }()
 
+    /// Chevron pointing along a route (to the right: line-placed icons follow the line's direction).
+    static let routeArrow: StyleImage = {
+        let size = CGSize(width: 12, height: 12)
+        let img = UIGraphicsImageRenderer(size: size).image { _ in
+            let p = UIBezierPath()
+            p.move(to: CGPoint(x: 4.2, y: 2.8))
+            p.addLine(to: CGPoint(x: 7.8, y: 6))
+            p.addLine(to: CGPoint(x: 4.2, y: 9.2))
+            p.lineWidth = 1.9
+            p.lineCapStyle = .round
+            p.lineJoinStyle = .round
+            UIColor.white.setStroke()
+            p.stroke()
+        }
+        return StyleImage(id: "route-arrow", image: img, sdf: false)
+    }()
+
     static let bike: StyleImage = symbol("bicycle", id: "bike-glyph")
     static let ticket: StyleImage = symbol("ticket.fill", id: "ticket-glyph")
     static let elevator: StyleImage = symbol("arrow.up.arrow.down.square.fill", id: "elevator-glyph")

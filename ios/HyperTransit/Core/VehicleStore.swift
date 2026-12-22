@@ -59,6 +59,10 @@ final class VehicleStore {
         vehicles = []
         error = nil
         pollTask?.cancel()
+        // Redraw now that the tracks are gone. The map only updates on a new frame, and the
+        // display link is about to stop (or idle until the first response), so without this the
+        // last vehicles stayed on the map, frozen.
+        frame &+= 1
         guard new != .none else {
             stopAnimating()
             return
@@ -87,6 +91,7 @@ final class VehicleStore {
             } catch is CancellationError {
                 return
             } catch {
+                guard !Task.isCancelled else { return }
                 self.error = error.localizedDescription
                 wait = 20
             }
@@ -123,6 +128,8 @@ final class VehicleStore {
         }
         tracks = next
         vehicles = fresh
+        // `tick` skips empty track lists; an empty answer still has to clear the map.
+        if next.isEmpty { frame &+= 1 }
     }
 
     private static func defaultSpeed(_ mode: Mode) -> Double {

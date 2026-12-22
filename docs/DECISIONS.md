@@ -30,10 +30,11 @@ From the 2026-12-19 interview. Change these only after asking.
 ## Markers
 - Stations show **mode logos**: Athens Metro, Athens Tram (green "T"), Proastiakos, Hellenic Train/OSE (intercity stations: Larissis, SKA — `backend/data/ose-stations.json`).
 - Stations of different operators within 180 m merge into one marker with a **logo stack** (Larissis = OSE + Proastiakos + Metro; Syntagma = Metro + Tram).
-- **Selected station/stop**: its icon grows with a bounce and its name moves beside it (no blue dot). Dropped pins and places show a red pin.
-- Route lines are drawn **under** station and stop icons; a focused line shows one direction (the one picked on its page).
+- **Selected station/stop**: its icon grows with a bounce and its name moves beside it (no blue dot). Dropped pins and places show a red pin that springs up from its tip and wiggles.
+- Route lines are drawn **under** station and stop icons; a focused line shows one variant (314, 314Β, 314Γ, "via Panorama"… — `backend/src/lib/variants.ts`) in one direction, both picked on its page (about half of all lines hold more than one; the way there and the way back are paired by where they end, since OASA files some under one direction), with direction arrows and named terminals. Routes that come back along their own street keep to the right of travel.
+- Rail lines on **shared track run side by side** (`backend/src/lib/corridors.ts`).
 - A ticket point on top of a station **steps aside** so the station icon stays clear.
-- **Proastiakos**: A1, A3, A4 from staseis-rt; **A2** (Ano Liosia – Airport) is added from Hellenic Train's GTFS (`backend/scripts/build-proastiakos.mjs`).
+- **Proastiakos**: A1, A3, A4 from staseis-rt; **A2** (Ano Liosia – Airport) is added, and **A1** redrawn (upstream bends it through Ano Liosia), from Hellenic Train's GTFS (`backend/scripts/build-proastiakos.mjs`).
 - Stops: OASA bus = **blue bus**; trolley-only = **purple trolleybus**; both = **blue bus + purple trolleybus stack**; KTEL and municipal stops get their own icons.
 - Official logos are trademarked: placeholders are drawn in code; drop `logo-<mode>` PNGs into `Assets.xcassets` to replace them.
 
@@ -43,7 +44,7 @@ From the 2026-12-19 interview. Change these only after asking.
 - Panel reveals: nearby departures, favorites, recents, service alerts.
 - **Lines page**: a full-screen window that zooms out of the Lines button (native zoom transition); mode tabs (Metro, Tram, Suburban, Bus, Trolley, Municipal) + line search + a 0–9 / A–Z / Α–Ω section index.
 - **Sheet pages** have their own title bar (back, title, actions), 72 pt like the search row. The sheet handle shows only when collapsed.
-- **Swipe the sheet down**: account, station, stop, place, alerts and other info pages close back to the search pill; line, directions and trip pages stay as their title bar (they draw on the map).
+- **Swipe the sheet down**: account, station, stop, place, alerts and other info pages close back to the search pill; line, dropped pin, directions and trip pages stay as their title bar (they draw on the map).
 - **⋯ menu**: map layers, extra tools (fare guide, ticket points), about / data sources.
 - **Avatar (U)**: profile, settings (map time override, language, units), admin whitelist, sign out.
 
@@ -55,6 +56,7 @@ From the 2026-12-19 interview. Change these only after asking.
 
 ## Pages
 - **Station**: live departures board, exits & accessibility, connections, facilities, indoor map.
+- **Dropped pin** (long press): closest street number, Directions, favorite star, Set as Home / Work while those are unset.
 - **Place**: title, street, directions button, OSM details, images (Wikimedia Commons / Mapillary).
 - **Indoor maps**: major hubs first — Syntagma, Monastiraki, Omonia, Attiki, Kerameikos, Airport, Piraeus, Larissis.
 

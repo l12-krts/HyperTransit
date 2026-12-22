@@ -9,6 +9,7 @@ enum Route: Hashable {
     case station(String) // rail station: full page
     case stop(String) // bus stop
     case place(Place)
+    case pin(PlanEndpoint) // a long-pressed spot on the map
     case plan(PlanEndpoint?)
     case itinerary(Itinerary, destination: String)
     case indoor(String)
@@ -17,11 +18,11 @@ enum Route: Hashable {
     case whitelist
     case about
 
-    /// Pages that draw on the map (a line, directions, a trip) stay open as a title bar when the
+    /// Pages that draw on the map (a line, a dropped pin, directions, a trip) stay open as a title bar when the
     /// sheet is swiped down; the rest close back to the search pill.
     var staysWhenCollapsed: Bool {
         switch self {
-        case .line, .plan, .itinerary: true
+        case .line, .pin, .plan, .itinerary: true
         default: false
         }
     }
@@ -66,10 +67,24 @@ final class AppModel {
     }
 
     // Map focus
-    var focusLine: LineDetail?
-    /// Which of the focused line's main patterns is shown (the line page's direction picker).
-    var focusDirection = 0
-    /// A long-pressed spot on the map; shown as a pin while directions to or from it are open.
+    var focusLine: LineDetail? {
+        didSet { updateFocusRoute() }
+    }
+    /// Which of the focused line's variants is shown (314, 314Β…), picked on the line page.
+    var focusVariant = 0 {
+        didSet {
+            guard focusVariant != oldValue else { return }
+            focusDirection = 0
+            updateFocusRoute()
+        }
+    }
+    /// Which direction of that variant is shown (the line page's direction picker).
+    var focusDirection = 0 {
+        didSet { if focusDirection != oldValue { updateFocusRoute() } }
+    }
+    /// The one route the map draws for the focused line.
+    private(set) var focusRoute: FocusRoute?
+    /// A long-pressed spot on the map; shown as a pin while its page is open (or under directions).
     var droppedPin: PlanEndpoint?
     @ObservationIgnored private var directionLineId: String?
     var focusStop: Stop?
@@ -91,6 +106,18 @@ final class AppModel {
     let location = LocationService()
     let liveActivities = LiveActivityManager()
     private let authService = AuthService()
+
+    /// What the map draws for the focused line: one variant, one direction.
+    struct FocusRoute {
+        /// Changes with the line or variant (not the direction): the camera refits on it.
+        let id: String
+        let pattern: Pattern
+        let coordinates: [CLLocationCoordinate2D]
+        /// Runs back along its own street, so the two passes are drawn side by side.
+        let retraces: Bool
+        /// Patterns whose vehicles belong on this route.
+        let vehiclePatterns: Set<String>
+    }
 
     struct CameraRequest: Equatable {
         let id = UUID()
@@ -205,10 +232,48 @@ final class AppModel {
         if !path.isEmpty { path.removeLast() }
     }
 
+    /// Drops a pin and opens its page. A second long press moves on to the new spot instead of
+    /// stacking another page.
     func dropPin(at c: CLLocationCoordinate2D) {
         let pin = PlanEndpoint(name: String(localized: "Dropped pin"), lat: c.latitude, lon: c.longitude)
-        withAnimation(.snappy) { droppedPin = pin }
-        open(.plan(pin))
+        var p = path
+        if let i = p.firstIndex(where: { if case .pin = $0 { true } else { false } }) { p.removeSubrange(i...) }
+        p.append(.pin(pin))
+        droppedPin = pin
+        path = p
+        withAnimation(.snappy) { detent = SheetDetent.medium }
+    }
+
+    /// The variant's route and everything the map needs to draw it, worked out once per choice.
+    private func updateFocusRoute() {
+        guard let d = focusLine else {
+            focusRoute = nil
+            return
+        }
+        let variants = d.allVariants
+        guard let v = variants[safe: focusVariant] ?? variants.first else {
+            focusRoute = nil
+            return
+        }
+        let patterns = d.patterns(of: v)
+        guard let p = patterns[safe: focusDirection] ?? patterns.first else {
+            focusRoute = nil
+            return
+        }
+        let coordinates = p.coordinates
+        focusRoute = FocusRoute(
+            id: "\(d.line.id)|\(v.id)",
+            pattern: p,
+            coordinates: coordinates,
+            retraces: Geo.retraces(coordinates),
+            vehiclePatterns: d.patternIds(along: v)
+        )
+    }
+
+    /// Whether a live vehicle runs on the route being shown.
+    func isShown(_ v: Vehicle) -> Bool {
+        guard let route = focusRoute, let pattern = v.pattern else { return true }
+        return route.vehiclePatterns.contains(pattern)
     }
 
     /// All lines, as a full-screen window zooming out of the top bar's Lines button.
@@ -234,12 +299,18 @@ final class AppModel {
 
     /// Map focus and live vehicles follow whatever is on top of the sheet.
     private func syncSelectionFromPath() {
-        if let pin = droppedPin, !path.contains(.plan(pin)) { droppedPin = nil }
+        if let pin = droppedPin, !path.contains(.pin(pin)) { droppedPin = nil }
         let top = path.last
         switch top {
         case .line(let id):
             focusStop = nil; focusPlace = nil; focusItinerary = nil
-            if directionLineId != id { focusDirection = 0; directionLineId = id }
+            if directionLineId != id {
+                // The old line's route must not flash in the new line's variant.
+                focusLine = nil
+                focusVariant = 0
+                focusDirection = 0
+                directionLineId = id
+            }
             vehicles.follow(.line(id))
             Task {
                 if let d = try? await APIClient.shared.line(id), case .line(id)? = path.last {
@@ -256,6 +327,10 @@ final class AppModel {
             focusPlace = p
             vehicles.follow(.none)
             fly(to: p.coordinate, zoom: 16.5)
+        case .pin(let p):
+            focusLine = nil; focusStop = nil; focusPlace = nil; focusItinerary = nil
+            droppedPin = p
+            vehicles.follow(.none)
         case .itinerary(let it, _):
             focusLine = nil; focusStop = nil
             focusItinerary = it
@@ -285,11 +360,24 @@ final class AppModel {
 
     func savePlace(_ kind: SavedPlace.Kind, name: String, address: String?, coordinate: CLLocationCoordinate2D) {
         Haptics.success()
+        // Shown at once; the server's list (or, if it fails, the old one) replaces it.
+        let before = savedPlaces
+        let draft = SavedPlace(id: "draft-\(UUID().uuidString)", kind: kind, name: name, address: address, lat: coordinate.latitude, lon: coordinate.longitude)
+        if kind != .favorite { savedPlaces.removeAll { $0.kind == kind } }
+        savedPlaces.append(draft)
         Task {
             if let fresh = try? await APIClient.shared.savePlace(kind: kind, name: name, address: address, lat: coordinate.latitude, lon: coordinate.longitude) {
                 savedPlaces = fresh
+            } else {
+                Haptics.warning()
+                if savedPlaces.contains(where: { $0.id == draft.id }) { savedPlaces = before }
             }
         }
+    }
+
+    /// The favorite saved at this spot, if any.
+    func favoritePlace(at c: CLLocationCoordinate2D) -> SavedPlace? {
+        savedPlaces.first { $0.kind == .favorite && Geo.distance($0.coordinate, c) < 5 }
     }
 
     func deletePlace(_ p: SavedPlace) {
@@ -318,12 +406,22 @@ final class AppModel {
 #if DEBUG
 extension AppModel {
     /// CI screenshots: `-HTScreen <name>` opens a screen right after launch.
-    /// Names: home, panel, lines, profile, alerts, plan, line:<id>, station:<id>, stop:<id>; add @collapsed to collapse after.
+    /// Names: home, panel, lines, profile, alerts, plan, line:<id>, station:<id>, stop:<id>; pin:<lat>,<lon>; add @collapsed to collapse after,
+    /// or @closed to go back to the map after.
+    /// `line:<id>~1` opens a line on its second variant.
     func openScreenshotRoute() {
         guard var screen = UserDefaults.standard.string(forKey: "HTScreen"), !screen.isEmpty else { return }
         // A trailing "@collapsed" opens the screen, then drops the sheet to its pill.
         let collapse = screen.hasSuffix("@collapsed")
         if collapse { screen.removeLast("@collapsed".count) }
+        // "@closed" opens it, lets live data arrive, then goes back to the plain map.
+        if screen.hasSuffix("@closed") {
+            screen.removeLast("@closed".count)
+            Task { @MainActor in
+                try? await Task.sleep(for: .seconds(9))
+                self.popToRoot()
+            }
+        }
         defer {
             if collapse {
                 Task { @MainActor in
@@ -345,7 +443,18 @@ extension AppModel {
         case "profile": open(.profile)
         case "alerts": open(.alerts)
         case "plan": open(.plan(nil))
-        case "line": open(.line(arg))
+        case "line":
+            let bits = arg.split(separator: "~").map(String.init)
+            open(.line(bits.first ?? arg))
+            if bits.count > 1, let v = Int(bits[1]) { focusVariant = v }
+        case "pin":
+            let c = arg.split(separator: ",").compactMap { Double($0) }
+            guard c.count == 2 else { break }
+            Task { @MainActor in
+                // Once the map is up, so a recording shows the pin land.
+                try? await Task.sleep(for: .seconds(7))
+                self.dropPin(at: .init(latitude: c[0], longitude: c[1]))
+            }
         case "station": open(.station(arg))
         case "stop": open(.stop(arg))
         default: break

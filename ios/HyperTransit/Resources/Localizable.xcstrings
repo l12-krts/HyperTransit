@@ -1102,6 +1102,16 @@
         }
       }
     },
+    "Remove from Favorites": {
+      "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Αφαίρεση από τα αγαπημένα"
+          }
+        }
+      }
+    },
     "Ride": {
       "localizations": {
         "el": {
