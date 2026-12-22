@@ -19,7 +19,7 @@ class LiveCardArtTest {
         val context = RuntimeEnvironment.getApplication()
         val art = LiveCardArt(context, LiveText(context))
         File("build/screens").mkdirs()
-        for (name in listOf("walk", "walk-late", "walk-timetable", "wait", "wait-timetable", "ride", "ride-timetable", "ride-long", "track", "track-south", "arrived")) {
+        for (name in listOf("walk", "walk-late", "walk-timetable", "wait", "wait-timetable", "ride", "ride-timetable", "ride-long", "ride-late", "track", "track-south", "arrived")) {
             val card = LiveSamples.card(name, 1_798_000_000.0)!!
             File("build/screens/$prefix-$name.png").outputStream().use { art.large(card).compress(Bitmap.CompressFormat.PNG, 100, it) }
         }

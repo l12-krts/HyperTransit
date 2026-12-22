@@ -175,14 +175,14 @@ internal fun walkCard(
 
 // Strip
 
-/** A strip with more stops than this leaves out the ones behind the vehicle. */
+/** A strip with more stops than this leaves out the first ones behind the vehicle, down to this many. */
 internal const val FULL_STRIP = 13
 
 /** [s] is null when nobody knows where the vehicle is. */
 internal fun stripOf(stops: List<RouteStop>, s: Double?): Strip {
     if (s == null) return Strip(stops.map { it.name }, null)
     val passed = max(0, stops.indexOfLast { it.s <= s + AT_STOP })
-    val shown = if (stops.size > FULL_STRIP) stops.drop(passed) else stops
+    val shown = stops.drop(minOf(passed, max(0, stops.size - FULL_STRIP)))
     val at = passed - (stops.size - shown.size)
     val here = shown[at].s
     val ahead = shown.getOrNull(at + 1)?.s

@@ -51,6 +51,10 @@ class LiveStateTest {
         assertEquals("5", strip.names.first())
         assertEquals(0.5, strip.marker!!, 0.01)
         assertEquals(1, strip.next)
+        // Far enough along, the last 13 stay, passed ones and all.
+        val late = stripOf(stops, 15 * 300.0)
+        assertEquals("7" to 13, late.names.first() to late.names.size)
+        assertEquals(8.0, late.marker!!, 0.01)
         val named = namedStops(15, 1, 10.0, 19.0)
         assertTrue(1 in named && 14 in named)
         assertTrue(named.sorted().zipWithNext().all { (a, b) -> b - a >= 2 })

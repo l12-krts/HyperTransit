@@ -97,7 +97,7 @@ internal object LiveSamples {
     fun vehicle(d: LineDetail, s: Double, now: Double) =
         along(d, s).let { Vehicle("v1", d.line.id, d.line.mode, headsign = "ΤΕΡΜΑ", lat = it.lat, lon = it.lon, at = now - 12, kind = PositionKind.GPS) }
 
-    /** walk, walk-late, walk-timetable, wait, wait-timetable, ride, ride-timetable, ride-long, track, track-south, arrived */
+    /** walk, walk-late, walk-timetable, wait, wait-timetable, ride, ride-timetable, ride-long, ride-late, track, track-south, arrived */
     fun card(name: String, now: Double): LiveCard? {
         val greek = true
         fun route(leg: Leg, d: LineDetail) = legRoute(leg, d, greek) { null }
@@ -128,6 +128,7 @@ internal object LiveSamples {
             "ride" -> ride(trolley, data.boardIndex, trolley.stops.size - 1, 2944.0)
             "ride-timetable" -> ride(trolley, data.boardIndex, trolley.stops.size - 1, null)
             "ride-long" -> ride(bus, 2, 34, 5163.0)
+            "ride-late" -> ride(bus, 2, 34, 9000.0)
             "track" -> track(bus)
             "track-south" -> track(southbound)
             "arrived" -> LiveCard.Arrived("ΔΙΚΑΣΤΗΡΙΑ", now)

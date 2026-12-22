@@ -200,7 +200,7 @@ if [ -z "${SCREENS:-}" ] && [[ "$part" == all || "$part" == live ]]; then
     [ "$look" = el ] && locale=el-GR || locale=en-IE
     adb shell cmd uimode night "$night" >/dev/null
     adb shell cmd locale set-app-locales "$pkg" --locales "$locale" >/dev/null
-    for card in walk wait ride ride-timetable ride-long track track-south; do
+    for card in walk wait ride ride-timetable ride-long ride-late track track-south; do
       launch "live:$card"
       sleep 6
       adb shell cmd statusbar expand-notifications
