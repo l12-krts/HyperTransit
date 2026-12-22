@@ -80,10 +80,19 @@ for (const [scheme, all] of Object.entries(Object.groupBy(stations, (s) => s.sch
   const far = (s) => Math.hypot(s.lat - from.lat, (s.lon - from.lon) * 0.79);
   const to = all.filter((s) => s.docks > 0).sort((x, y) => far(y) - far(x))[0];
   const res = await fetch(`${BASE}/api/plan?from=${from.lat},${from.lon}&to=${to.lat},${to.lon}&bike=1`, { headers });
-  const leg = ((await res.json()).itineraries ?? []).flatMap((i) => i.legs).find((l) => l.kind === "bike");
+  const itineraries = (await res.json()).itineraries ?? [];
+  const legs = itineraries.flatMap((i) => i.legs).filter((l) => l.kind === "bike");
   tried++;
-  if (leg) rode++;
-  console.log(leg ? `✓ ${scheme}: ${from.name} → ${to.name}, leg says "${leg.scheme}"` : `· ${scheme}: no bike leg ${from.name} → ${to.name}`);
+  if (legs.length) rode++;
+  console.log(`${legs.length ? "✓" : "·"} ${scheme}: ${from.name} → ${to.name}, ${Math.round(far(to) * 111200)} m, ${legs.length} bike legs in ${itineraries.length} trips`);
+  // Each leg has to start at a station of the scheme it names.
+  const gap = (s, p) => Math.hypot(s.lat - p.lat, (s.lon - p.lon) * 0.79) * 111200;
+  for (const l of legs) {
+    const at = stations.toSorted((x, y) => gap(x, l.from) - gap(y, l.from))[0];
+    const ok = at.scheme === l.scheme && gap(at, l.from) < 100;
+    if (!ok) bad++;
+    console.log(`   ${ok ? "✓" : "✗"} ${Math.round((l.arriveAt - l.departAt) / 60)} min on "${l.scheme}" from ${at.name} (${at.scheme}, ${Math.round(gap(at, l.from))} m away)`);
+  }
 }
 if (tried && !rode) bad++;
 
