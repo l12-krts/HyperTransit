@@ -4,16 +4,26 @@
 #
 # SCREENS: space-separated names of AppModel.openScreenshotRoute(). Options go in front, joined by
 # commas: "dark/home", "el/line:oasa:314", "dark,el/panel"; "video/pin:37.98,23.73" also records it.
+# PART: pages, lines, looks or touch runs a quarter of the default set, so CI can run them side by side.
 set -uo pipefail
 apk="$1"
 out="$2"
 pkg=gr.hypertransit.app
 port="${BACKEND_PORT:-3000}"
-default="signin home panel lines
-  line:oasa:040 line:oasa:314 line:oasa:314~1@collapsed line:stasy:M3@collapsed line:oasa:040@closed
-  station:stasy:συνταγμα-metro stop:oasa:10361 video/pin:37.9871,23.7318
-  plan alerts profile whitelist about
-  dark/home dark/panel dark/line:oasa:314 el/panel el/profile"
+part="${PART:-all}"
+pages="signin home panel lines station:stasy:συνταγμα-metro stop:oasa:10361 indoor:stasy:συνταγμα-metro
+  plan alerts profile whitelist about search:syntagma"
+lines="line:oasa:040 line:oasa:314 line:oasa:314~1@collapsed line:stasy:M3@collapsed line:oasa:040@closed video/pin:37.9871,23.7318"
+looks="dark/home dark/panel dark/line:oasa:314 dark/station:stasy:συνταγμα-metro el/panel el/profile el/line:oasa:314 dark,el/plan"
+case "$part" in
+  pages) default="$pages" ;;
+  lines) default="$lines" ;;
+  looks) default="$looks" ;;
+  touch) default="" ;;
+  *) default="$pages $lines $looks" ;;
+esac
+# Screens picked by hand are taken once, not once per part.
+if [ -n "${SCREENS:-}" ] && [[ "$part" != all && "$part" != pages ]]; then exit 0; fi
 mkdir -p "$out"
 
 # The width of the iPhone in design references, so both can be put side by side.
@@ -81,7 +91,7 @@ done
 
 # A walk through the app by touch, on video: the sheet's three heights, scrolling, a page and back,
 # a long press on the map, the Lines window, and the system's back gesture out of each.
-if [ -z "${SCREENS:-}" ]; then
+if [ -z "${SCREENS:-}" ] && [[ "$part" == all || "$part" == touch ]]; then
   adb shell am force-stop "$pkg"
   light=day
   adb shell cmd uimode night no >/dev/null
@@ -108,6 +118,47 @@ if [ -z "${SCREENS:-}" ]; then
   step line-back keyevent BACK
   wait "$rec"
   adb pull /sdcard/tour.mp4 "$out/tour.mp4" >/dev/null
+
+  # A trip from Syntagma to Piraeus, followed as an ongoing notification.
+  tap_text() { # a text on screen, or the beginning of one
+    local xy
+    adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+    xy="$(adb exec-out cat /sdcard/ui.xml | python3 -c '
+import re, sys
+want = sys.argv[1]
+for text, a, b, c, d in re.findall(r"text=\"([^\"]*)\"[^>]*bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]\"", sys.stdin.read()):
+    if text.startswith(want):
+        print((int(a) + int(c)) // 2, (int(b) + int(d)) // 2)
+        break
+' "$1")"
+    if [ -z "$xy" ]; then
+      failed=1
+      echo "::error::tour: \"$1\" is not on the screen"
+      return
+    fi
+    # shellcheck disable=SC2086
+    adb shell input tap $xy
+  }
+  snap() { adb exec-out screencap -p > "$out/$1.png"; }
+  adb shell am force-stop "$pkg"
+  launch pin:37.9420,23.6465
+  sleep 14
+  tap_text Directions
+  sleep 14
+  snap trip-1-routes
+  tap_text Leaves
+  sleep 4
+  snap trip-2-itinerary
+  tap_text Start
+  sleep 5
+  snap trip-3-started
+  adb shell cmd statusbar expand-notifications
+  sleep 3
+  snap trip-4-notification
+  adb shell cmd statusbar collapse
+  adb shell input keyevent HOME
+  sleep 3
+  snap trip-5-home
   if [ -z "$(adb shell pidof "$pkg")" ]; then
     failed=1
     echo "::error::the app stopped during the tour"

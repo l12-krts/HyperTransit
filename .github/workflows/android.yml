@@ -1,6 +1,6 @@
 name: Android
 
-# Builds the debug APK, runs lint and unit tests, then opens the app in an emulator against a
+# Builds the APKs, runs lint and unit tests beside that, then opens the app in an emulator against a
 # backend started on the runner and takes a screenshot of every main screen.
 on:
   push:
@@ -54,8 +54,8 @@ jobs:
           [ -n "$MAPBOX_PUBLIC_TOKEN" ] || echo "::warning::MAPBOX_PUBLIC_TOKEN secret is empty: the map will not load"
           [ -n "$GOOGLE_WEB_CLIENT_ID" ] || echo "::warning::GOOGLE_WEB_CLIENT_ID secret is empty: sign-in will say it is not configured"
 
-      - name: Build, lint and unit tests
-        run: ./gradlew :app:assembleDebug :app:assembleRelease :app:assembleScreens :app:lintDebug :app:testDebugUnitTest --console=plain --continue
+      - name: Build
+        run: ./gradlew :app:assembleDebug :app:assembleRelease :app:assembleScreens --console=plain
 
       - uses: actions/upload-artifact@v7
         with:
@@ -78,6 +78,21 @@ jobs:
           path: android/app/build/outputs/apk/screens/app-screens.apk
           retention-days: 1
 
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: android
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v6
+      - name: Lint and unit tests
+        run: ./gradlew :app:lintDebug :app:testDebugUnitTest --console=plain --continue
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
@@ -91,6 +106,10 @@ jobs:
     if: github.event_name == 'workflow_dispatch' || github.ref != 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [pages, lines, looks, touch]
     env:
       CI_EMAIL: ci@hypertransit.test
     steps:
@@ -140,6 +159,7 @@ jobs:
         uses: reactivecircus/android-emulator-runner@v2
         env:
           SCREENS: ${{ inputs.screens }}
+          PART: ${{ matrix.part }}
         with:
           api-level: 36
           target: google_apis
@@ -159,6 +179,6 @@ jobs:
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: android-screenshots
+          name: android-screenshots-${{ matrix.part }}
           path: shots/
           retention-days: 14
