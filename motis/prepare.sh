@@ -5,7 +5,9 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 mkdir -p input data
-IMAGE="${MOTIS_IMAGE:-ghcr.io/motis-project/motis:latest}"
+# master, not latest: release 2.11.4 skips bike stations on squares and footpaths (fixed in MOTIS
+# #1681). Go back to latest here and in the Dockerfile once a newer release is out.
+IMAGE="${MOTIS_IMAGE:-ghcr.io/motis-project/motis:master}"
 get() { curl -fL --retry 4 --retry-all-errors -sS -o "$1" "$2"; }
 
 echo "→ Timetables: OSY buses (data.gov.gr; a zip despite the .rar name), Hellenic Train, STASY"

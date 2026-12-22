@@ -246,7 +246,17 @@ async function planMotis(q: PlanQuery): Promise<PlanResult> {
     itineraries: { startTime: string; endTime: string; duration: number; transfers: number; legs: MotisLeg[] }[];
     direct?: { startTime: string; endTime: string; duration: number; transfers: number; legs: MotisLeg[] }[];
   };
-  const all = [...(d.itineraries ?? []), ...(d.direct ?? [])];
+  // A docked bike comes twice, once as the station's and once as the bike itself: keep one.
+  const all = [
+    ...new Map(
+      [...(d.itineraries ?? []), ...(d.direct ?? [])].map((it) => [
+        it.legs
+          .map((l) => [l.mode, l.routeId, l.startTime.slice(0, 16), l.from.lat.toFixed(4), l.from.lon.toFixed(4), l.to.lat.toFixed(4), l.to.lon.toFixed(4)])
+          .join("|"),
+        it,
+      ]),
+    ).values(),
+  ];
   // Names and badges are a nicety: a catalog outage must not cost the route.
   const [lines, stopList] = await Promise.all([
     Promise.all([staseis.lines().catch(() => []), localLines().catch(() => [])]).then((x) => x.flat()),

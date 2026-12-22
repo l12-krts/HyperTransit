@@ -84,6 +84,11 @@ for (const [scheme, all] of Object.entries(Object.groupBy(stations, (s) => s.sch
   const legs = itineraries.flatMap((i) => i.legs).filter((l) => l.kind === "bike");
   tried++;
   if (legs.length) rode++;
+  const shown = itineraries.map((i) => i.legs.map((l) => [l.kind, l.line, Math.floor(l.departAt / 60), l.from.lat.toFixed(4), l.to.lat.toFixed(4)]).join("|"));
+  if (new Set(shown).size < shown.length) {
+    console.log("   ✗ the same trip twice");
+    bad++;
+  }
   console.log(`${legs.length ? "✓" : "·"} ${scheme}: ${from.name} → ${to.name}, ${Math.round(far(to) * 111200)} m, ${legs.length} bike legs in ${itineraries.length} trips`);
   // Each leg has to start at a station of the scheme it names.
   const gap = (s, p) => Math.hypot(s.lat - p.lat, (s.lon - p.lon) * 0.79) * 111200;

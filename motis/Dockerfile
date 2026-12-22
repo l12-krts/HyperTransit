@@ -1,5 +1,6 @@
 # MOTIS with Attica's streets and timetables already imported (see prepare.sh).
-ARG MOTIS_IMAGE=ghcr.io/motis-project/motis:latest
+# Keep in step with prepare.sh.
+ARG MOTIS_IMAGE=ghcr.io/motis-project/motis:master
 FROM ${MOTIS_IMAGE}
 WORKDIR /work
 COPY data /work/data

@@ -37,6 +37,12 @@ gbfs:
       url: https://gbfs.nextbike.net/maps/gbfs/v2/nextbike_gu/gbfs.json
     faliro:
       url: https://gbfs.nextbike.net/maps/gbfs/v2/nextbike_gy/gbfs.json
+  # Docked bikes: without this MOTIS lets a ride end anywhere when a scheme draws no riding zone.
+  default_restrictions:
+    glyfada: { ride_start_allowed: true, ride_end_allowed: true, ride_through_allowed: true, station_parking: true }
+    alimos: { ride_start_allowed: true, ride_end_allowed: true, ride_through_allowed: true, station_parking: true }
+    elliniko: { ride_start_allowed: true, ride_end_allowed: true, ride_through_allowed: true, station_parking: true }
+    faliro: { ride_start_allowed: true, ride_end_allowed: true, ride_through_allowed: true, station_parking: true }
 
 street_routing: true
 osr_footpath: true
