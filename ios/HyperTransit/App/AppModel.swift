@@ -444,6 +444,14 @@ extension AppModel {
         // A trailing "@collapsed" opens the screen, then drops the sheet to its pill.
         let collapse = screen.hasSuffix("@collapsed")
         if collapse { screen.removeLast("@collapsed".count) }
+        // "@large" pulls the sheet all the way up.
+        if screen.hasSuffix("@large") {
+            screen.removeLast("@large".count)
+            Task { @MainActor in
+                try? await Task.sleep(for: .seconds(2))
+                withAnimation(.snappy) { self.detent = SheetDetent.large }
+            }
+        }
         // "@closed" opens it, lets live data arrive, then goes back to the plain map.
         if screen.hasSuffix("@closed") {
             screen.removeLast("@closed".count)

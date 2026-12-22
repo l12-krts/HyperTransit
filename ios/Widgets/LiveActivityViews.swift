@@ -477,8 +477,9 @@ private struct StopStripView: View {
         let isPassed = !isLast && Double(index) <= reached + 0.02
         let isNext = Double(index) > reached + 0.02 && Double(index) <= reached + 1.02
         let strong = isLast || (isNext && reached >= 0)
+        let size: CGFloat = host.isCompact && strip.names.count > 11 ? 10 : 11
         return Text(name)
-            .font(.system(size: strong ? 12 : 11, weight: strong ? .heavy : .semibold))
+            .font(.system(size: strong ? size + 1 : size, weight: strong ? .heavy : .semibold))
             .foregroundStyle(isPassed ? line.stroke : .white)
             .opacity(isPassed ? 0.85 : (strong ? 1 : 0.8))
             .lineLimit(1)
