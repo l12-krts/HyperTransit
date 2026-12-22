@@ -6,14 +6,18 @@ on:
     paths: ["ios/**", ".github/workflows/ios.yml"]
     tags: ["v*"]
   workflow_dispatch:
+    inputs:
+      runner:
+        description: "macOS image (macos-15 also has Xcode 26, for when macos-26 is out of machines)"
+        default: "macos-26"
 
 concurrency:
-  group: ios-${{ github.ref }}
+  group: ios-${{ github.ref }}-${{ inputs.runner }}
   cancel-in-progress: true
 
 jobs:
   build:
-    runs-on: macos-26
+    runs-on: ${{ inputs.runner || 'macos-26' }}
     timeout-minutes: 45
     defaults:
       run:
@@ -85,7 +89,7 @@ jobs:
 
   # A simulator build catches compile errors without needing device SDK quirks.
   simulator:
-    runs-on: macos-26
+    runs-on: ${{ inputs.runner || 'macos-26' }}
     timeout-minutes: 45
     defaults:
       run:

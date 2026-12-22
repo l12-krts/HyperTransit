@@ -4,8 +4,6 @@ import SwiftUI
 /// From / to, depart-at / arrive-by, mode filters, bike + transit; results from MOTIS.
 struct TripPlannerView: View {
     @Environment(AppModel.self) private var model
-    let destination: PlanEndpoint?
-
     @State private var from: PlanEndpoint?
     @State private var to: PlanEndpoint?
     @State private var options = APIClient.PlanOptions()
@@ -17,6 +15,11 @@ struct TripPlannerView: View {
     @State private var picking: Field?
 
     enum Field: Identifiable { case from, to; var id: Self { self } }
+
+    init(destination: PlanEndpoint?) {
+        // Known from the start: setting it once the page is up would restart the first search.
+        _to = State(initialValue: destination)
+    }
 
     var body: some View {
         List {
@@ -91,7 +94,6 @@ struct TripPlannerView: View {
             }
             .presentationDetents([.large])
         }
-        .onAppear { if to == nil { to = destination } }
         .task(id: planKey) { await plan() }
     }
 
@@ -99,8 +101,10 @@ struct TripPlannerView: View {
         model.location.coordinate.map { PlanEndpoint(name: String(localized: "My Location"), lat: $0.latitude, lon: $0.longitude) }
     }
 
+    /// Search again when any of this changes, including the first location fix.
     private var planKey: String {
-        "\(from?.lat ?? 0),\(from?.lon ?? 0)|\(to?.lat ?? 0),\(to?.lon ?? 0)|\(leaveNow)|\(when.timeIntervalSince1970)|\(options.hashValue)"
+        let start = from == nil ? "here:\(currentLocation != nil)" : ""
+        return "\(start)|\(from?.lat ?? 0),\(from?.lon ?? 0)|\(to?.lat ?? 0),\(to?.lon ?? 0)|\(leaveNow)|\(when.timeIntervalSince1970)|\(options.hashValue)"
     }
 
     private var modeFilters: some View {
@@ -150,24 +154,27 @@ struct TripPlannerView: View {
     }
 
     private func plan() async {
-        guard let to else { return }
-        guard let from = from ?? currentLocation else {
+        guard let to, let from = from ?? currentLocation else {
+            loading = false
+            guard to != nil else { return }
             error = String(localized: "Waiting for your location…")
             return
         }
         loading = true
         error = nil
-        defer { loading = false }
         var opts = options
         opts.time = leaveNow ? nil : when
         if leaveNow { opts.arriveBy = false }
         do {
             let r = try await APIClient.shared.plan(from: (from.lat, from.lon), to: (to.lat, to.lon), options: opts)
+            guard !Task.isCancelled else { return }
             withAnimation(.smooth) { result = r }
-        } catch is CancellationError {
         } catch {
+            // Replaced by a newer search, which owns the page's state from here on.
+            guard !Task.isCancelled else { return }
             self.error = error.localizedDescription
         }
+        loading = false
     }
 
     private func openItinerary(_ it: Itinerary) {

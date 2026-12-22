@@ -47,6 +47,14 @@ private struct KindDot: View {
     }
 }
 
+private extension View {
+    /// The expanded island clips its content along its own large corner radius; the Lock Screen
+    /// card doesn't. These keep every row clear of the corners, on one shared left and right edge.
+    func islandLeading() -> some View { padding(.leading, 10).padding(.top, 2) }
+    func islandTrailing() -> some View { padding(.trailing, 10).padding(.top, 2) }
+    func islandBottom() -> some View { padding(.horizontal, 10).padding(.bottom, 6) }
+}
+
 // MARK: - Trip
 
 struct TripLiveActivity: Widget {
@@ -64,13 +72,14 @@ struct TripLiveActivity: Widget {
                         Image(systemName: s.symbol).foregroundStyle(tint)
                         if let l = s.lineLabel { Badge(label: l, color: tint, text: Color(hexString: s.lineTextHex ?? "#ffffff")) }
                     }
-                    .padding(.leading, 4)
+                    .islandLeading()
                 }
                 DynamicIslandExpandedRegion(.trailing) {
                     Text(timerInterval: Date.now...max(s.nextEvent, .now), countsDown: true)
                         .font(.title3.monospacedDigit().weight(.semibold))
                         .multilineTextAlignment(.trailing)
                         .frame(maxWidth: 80)
+                        .islandTrailing()
                 }
                 DynamicIslandExpandedRegion(.center) {
                     Text(s.title).font(.headline).lineLimit(1)
@@ -87,6 +96,7 @@ struct TripLiveActivity: Widget {
                         .font(.caption2)
                         .foregroundStyle(.secondary)
                     }
+                    .islandBottom()
                 }
             } compactLeading: {
                 HStack(spacing: 4) {
@@ -164,17 +174,21 @@ struct VehicleLiveActivity: Widget {
                         Image(systemName: a.symbol).foregroundStyle(tint)
                         Badge(label: a.lineLabel, color: tint, text: text)
                     }
-                    .padding(.leading, 4)
+                    .islandLeading()
                 }
                 DynamicIslandExpandedRegion(.trailing) {
-                    if let eta = s.eta {
-                        Text(timerInterval: Date.now...max(eta, .now), countsDown: true)
-                            .font(.title3.monospacedDigit().weight(.semibold))
-                            .frame(maxWidth: 80)
-                    } else if let d = s.distanceMeters {
-                        Text(Measurement(value: d, unit: UnitLength.meters).formatted(.measurement(width: .abbreviated, usage: .road)))
-                            .font(.headline.monospacedDigit())
+                    Group {
+                        if let eta = s.eta {
+                            Text(timerInterval: Date.now...max(eta, .now), countsDown: true)
+                                .font(.title3.monospacedDigit().weight(.semibold))
+                                .multilineTextAlignment(.trailing)
+                                .frame(maxWidth: 80)
+                        } else if let d = s.distanceMeters {
+                            Text(Measurement(value: d, unit: UnitLength.meters).formatted(.measurement(width: .abbreviated, usage: .road)))
+                                .font(.headline.monospacedDigit())
+                        }
                     }
+                    .islandTrailing()
                 }
                 DynamicIslandExpandedRegion(.center) {
                     Text(a.headsign).font(.headline).lineLimit(1)
@@ -189,6 +203,7 @@ struct VehicleLiveActivity: Widget {
                     }
                     .font(.caption2)
                     .foregroundStyle(.secondary)
+                    .islandBottom()
                 }
             } compactLeading: {
                 HStack(spacing: 3) {

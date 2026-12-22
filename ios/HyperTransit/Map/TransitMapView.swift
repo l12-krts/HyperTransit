@@ -58,6 +58,8 @@ struct TransitMapView: View {
                             .id(sel.id)
                     }
                     .allowOverlap(true)
+                    .allowOverlapWithPuck(true)
+                    .ignoreCameraPadding(true)
                     .variableAnchors([ViewAnnotationAnchorConfig(anchor: .center)])
                 }
                 // A dropped pin or a place from search.
@@ -66,6 +68,10 @@ struct TransitMapView: View {
                         DroppedPinMarker().id("\(pin.latitude),\(pin.longitude)")
                     }
                     .allowOverlap(true)
+                    // Mapbox otherwise hides it as soon as its frame touches the location dot,
+                    // which zooming out always brings about, or passes under the sheet.
+                    .allowOverlapWithPuck(true)
+                    .ignoreCameraPadding(true)
                     // The marker's tip is at the center of its frame.
                     .variableAnchors([ViewAnnotationAnchorConfig(anchor: .center)])
                 }

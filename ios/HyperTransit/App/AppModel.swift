@@ -406,7 +406,7 @@ final class AppModel {
 #if DEBUG
 extension AppModel {
     /// CI screenshots: `-HTScreen <name>` opens a screen right after launch.
-    /// Names: home, panel, lines, profile, alerts, plan, line:<id>, station:<id>, stop:<id>; pin:<lat>,<lon>; add @collapsed to collapse after,
+    /// Names: home, panel, lines, profile, alerts, plan, line:<id>, station:<id>, stop:<id>; plan:<lat>,<lon>; pin:<lat>,<lon>[,<zoom out to>]; add @collapsed to collapse after,
     /// or @closed to go back to the map after.
     /// `line:<id>~1` opens a line on its second variant.
     func openScreenshotRoute() {
@@ -442,18 +442,25 @@ extension AppModel {
             }
         case "profile": open(.profile)
         case "alerts": open(.alerts)
-        case "plan": open(.plan(nil))
+        case "plan":
+            let c = arg.split(separator: ",").compactMap { Double($0) }
+            open(.plan(c.count == 2 ? PlanEndpoint(name: String(localized: "Dropped pin"), lat: c[0], lon: c[1]) : nil))
         case "line":
             let bits = arg.split(separator: "~").map(String.init)
             open(.line(bits.first ?? arg))
             if bits.count > 1, let v = Int(bits[1]) { focusVariant = v }
         case "pin":
             let c = arg.split(separator: ",").compactMap { Double($0) }
-            guard c.count == 2 else { break }
+            guard c.count >= 2 else { break }
             Task { @MainActor in
                 // Once the map is up, so a recording shows the pin land.
                 try? await Task.sleep(for: .seconds(7))
-                self.dropPin(at: .init(latitude: c[0], longitude: c[1]))
+                let spot = CLLocationCoordinate2D(latitude: c[0], longitude: c[1])
+                self.dropPin(at: spot)
+                // A third number zooms out to that level, bringing the location dot up to the pin.
+                guard c.count == 3 else { return }
+                try? await Task.sleep(for: .seconds(3))
+                self.fly(to: spot, zoom: c[2])
             }
         case "station": open(.station(arg))
         case "stop": open(.stop(arg))

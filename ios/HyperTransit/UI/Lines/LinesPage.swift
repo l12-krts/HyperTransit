@@ -245,7 +245,7 @@ struct LineDetailView: View {
         }
         .sensoryFeedback(.selection, trigger: model.focusDirection)
         .task {
-            do { detail = try await APIClient.shared.line(lineId) } catch { self.error = error.localizedDescription }
+            do { detail = try await APIClient.shared.line(lineId) } catch { if !error.isCancellation { self.error = error.localizedDescription } }
         }
     }
 

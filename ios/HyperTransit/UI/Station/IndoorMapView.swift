@@ -170,6 +170,7 @@ struct IndoorMapView: View {
             level = m.features.first { $0.properties.kind == "platform" }?.properties.level ?? m.levels.last
             viewport = .camera(center: .init(latitude: m.station.lat, longitude: m.station.lon), zoom: 17.6, bearing: 0, pitch: 0)
         } catch {
+            guard !error.isCancellation else { return }
             self.error = error.localizedDescription
         }
     }

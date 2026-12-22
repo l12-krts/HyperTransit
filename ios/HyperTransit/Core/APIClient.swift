@@ -93,6 +93,15 @@ actor APIClient {
     }
 }
 
+extension Error {
+    /// The request was dropped because its page closed or asked again, not because it failed.
+    var isCancellation: Bool {
+        if self is CancellationError { return true }
+        if case .transport(let inner)? = self as? APIError { return inner.isCancellation }
+        return (self as? URLError)?.code == .cancelled
+    }
+}
+
 // MARK: Endpoints
 
 struct AuthResponse: Decodable, Sendable { let token: String; let user: User }
