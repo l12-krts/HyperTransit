@@ -3,11 +3,12 @@
 // Its fixes arrive every ~30 s, so we attach the route shape ahead of each bus and let the
 // app interpolate between polls.
 
+import { oasaRoutes, parsePredictions, type Prediction, type Routes, type StopArrivalRow, type StopRouteRow } from "../arrivals";
 import { cached } from "../cache";
 import { env } from "../env";
 import { fetchJson } from "../http";
 import { bearing, pathAhead, type LonLat } from "../geo";
-import type { Arrival, LineDetail, Vehicle } from "../types";
+import type { LineDetail, Vehicle } from "../types";
 
 interface BusLocation {
   VEH_NO: string;
@@ -16,12 +17,6 @@ interface BusLocation {
   CS_LNG: string;
   ROUTE_CODE: string;
   VEH_HEADING?: number;
-}
-
-interface StopArrival {
-  route_code: string;
-  veh_code: string;
-  btime2: string; // minutes until arrival
 }
 
 function oasa<T>(act: string, p1?: string): Promise<T> {
@@ -91,21 +86,19 @@ export async function lineVehicles(detail: LineDetail): Promise<Vehicle[]> {
 }
 
 /** Live predictions for a stop (OASA stop code). */
-export function stopArrivals(stopCode: string, routeToLine: Map<string, string>): Promise<Arrival[]> {
+export function stopPredictions(stopCode: string): Promise<Prediction[]> {
   return cached(`oasa:arr:${stopCode}`, 15_000, async () => {
-    const r = await oasa<StopArrival[] | string | null>("getStopArrivals", stopCode);
-    const rows = Array.isArray(r) ? r : [];
-    const now = Math.floor(Date.now() / 1000);
-    return rows.map((r) => ({
-      line: routeToLine.get(r.route_code) ?? `oasa:route:${r.route_code}`,
-      stop: `oasa:${stopCode}`,
-      headsign: null,
-      at: now + Number(r.btime2) * 60,
-      scheduledAt: null,
-      delaySec: null,
-      kind: "gps" as const,
-      vehicle: `oasa:${r.veh_code}`,
-      platform: null,
-    }));
+    const r = await oasa<StopArrivalRow[] | string | null>("getStopArrivals", stopCode);
+    return parsePredictions(Array.isArray(r) ? r : [], Math.floor(Date.now() / 1000));
+  });
+}
+
+/** Every route OASA runs through a stop, with its line. Has the circular routes the timetable leaves out. */
+export function stopRoutes(stopCode: string): Promise<Routes> {
+  return cached(`oasa:routes:${stopCode}`, 6 * 3600_000, async () => {
+    const r = await oasa<StopRouteRow[] | string | null>("webRoutesForStop", stopCode);
+    // Only asked about stops with buses on the way, so "none" is a bad answer; throwing keeps it out of the cache.
+    if (!Array.isArray(r) || r.length === 0) throw new Error(`OASA lists no routes for stop ${stopCode}`);
+    return oasaRoutes(r);
   });
 }
