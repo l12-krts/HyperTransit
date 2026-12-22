@@ -24,21 +24,25 @@ struct TripPlannerView: View {
     var body: some View {
         List {
             Section {
-                endpointRow(symbol: "circle.fill", tint: .blue, label: "From", value: from?.name ?? String(localized: "My Location")) { picking = .from }
-                endpointRow(symbol: "mappin.circle.fill", tint: .red, label: "To", value: to?.name ?? String(localized: "Choose destination")) { picking = .to }
-            }
-            .overlay(alignment: .trailing) {
-                Button {
-                    Haptics.tap()
-                    let f = from ?? currentLocation
-                    from = to
-                    to = f
-                } label: {
-                    Image(systemName: "arrow.up.arrow.down").font(.footnote.weight(.bold)).frame(width: 34, height: 34)
+                // One row holds both ends: on the section, the swap button would show up in each row.
+                VStack(spacing: 10) {
+                    endpointRow(symbol: "circle.fill", tint: .blue, label: "From", value: from?.name ?? String(localized: "My Location")) { picking = .from }
+                    Divider().padding(.leading, 32).padding(.trailing, 60)
+                    endpointRow(symbol: "mappin.circle.fill", tint: .red, label: "To", value: to?.name ?? String(localized: "Choose destination")) { picking = .to }
                 }
-                .buttonStyle(.glass)
-                .padding(.trailing, 8)
-                .accessibilityLabel(Text("Swap"))
+                .padding(.vertical, 4)
+                .overlay(alignment: .trailing) {
+                    Button {
+                        Haptics.tap()
+                        let f = from ?? currentLocation
+                        from = to
+                        to = f
+                    } label: {
+                        Image(systemName: "arrow.up.arrow.down").font(.footnote.weight(.bold)).frame(width: 34, height: 34)
+                    }
+                    .buttonStyle(.glass)
+                    .accessibilityLabel(Text("Swap"))
+                }
             }
 
             Section {
@@ -142,15 +146,17 @@ struct TripPlannerView: View {
     private func endpointRow(symbol: String, tint: Color, label: LocalizedStringKey, value: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             HStack(spacing: 12) {
-                Image(systemName: symbol).foregroundStyle(tint)
+                Image(systemName: symbol).foregroundStyle(tint).frame(width: 20)
                 VStack(alignment: .leading, spacing: 1) {
                     Text(label).font(.caption).foregroundStyle(.secondary)
                     Text(value).lineLimit(1)
                 }
-                Spacer(minLength: 44)
+                Spacer(minLength: 60)
             }
+            .contentShape(.rect)
         }
-        .tint(.primary)
+        // Plain: each half of the shared row takes its own taps.
+        .buttonStyle(.plain)
     }
 
     private func plan() async {
