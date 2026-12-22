@@ -37,6 +37,7 @@ import gr.hypertransit.app.core.VehicleStore
 import gr.hypertransit.app.core.attempt
 import gr.hypertransit.app.core.prefersGreek
 import gr.hypertransit.app.core.userMessage
+import gr.hypertransit.app.system.LiveSamples
 import gr.hypertransit.app.system.LiveTracker
 import java.io.File
 import java.util.UUID
@@ -482,7 +483,7 @@ class AppModel(private val context: Context, private val args: LaunchArgs = Laun
     /**
      * Opens a screen right after launch, same names as the iOS app's -HTScreen: home, panel, lines,
      * profile, alerts, about, plan, whitelist, line:<id>, line:<id>~1 (second variant), station:<id>,
-     * stop:<id>, indoor:<id>, pin:<lat>,<lon>, search:<text>, signin (see [bootstrap]). Add @collapsed
+     * stop:<id>, indoor:<id>, pin:<lat>,<lon>, live:<name> (a notification, see LiveSamples), search:<text>, signin (see [bootstrap]). Add @collapsed
      * to drop the sheet after, or @closed to go back to the plain map after.
      */
     private suspend fun openScreenshotRoute() {
@@ -510,6 +511,7 @@ class AppModel(private val context: Context, private val args: LaunchArgs = Laun
                 open(Route.Line(arg.substringBefore("~")))
                 arg.substringAfter("~", "").toIntOrNull()?.let { selectVariant(it) }
             }
+            "live" -> LiveSamples.card(arg, System.currentTimeMillis() / 1000.0)?.let(live::show)
             "station" -> open(Route.Station(arg))
             "stop" -> open(Route.Stop(arg))
             "indoor" -> open(Route.Indoor(arg))

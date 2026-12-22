@@ -186,6 +186,42 @@
     <string name="ok">OK</string>
     <string name="resize_panel">Αλλαγή μεγέθους πίνακα</string>
 
+    <!-- The live trip and tracked vehicle notifications -->
+    <string name="live_by_timetable">Βάσει δρομολογίου</string>
+    <string name="live_arrives_in">Φτάνει σε</string>
+    <string name="live_get_off_in">Αποβίβαση σε</string>
+    <string name="live_get_off_now">Κατεβείτε τώρα</string>
+    <string name="live_from_you">Από εσάς</string>
+    <string name="live_last_seen">Τελευταία θέση</string>
+    <string name="live_last_stop">Τελευταία</string>
+    <string name="live_next_stop">Επόμενη</string>
+    <string name="live_end_of_line">Τέρμα</string>
+    <string name="live_near_you">Κοντά σας, %1$s</string>
+    <string name="live_passed">πέρασε</string>
+    <string name="live_leaves_at">%1$s: αναχώρηση</string>
+    <string name="live_you_arrive_at">Φτάνετε στις</string>
+    <string name="live_you_arrive">Φτάνετε</string>
+    <string name="live_arrived">Φτάσατε</string>
+    <string name="live_arrived_at">Άφιξη στις</string>
+    <string name="live_next">Επόμενη</string>
+    <string name="live_next_is">Επόμενη: %1$s</string>
+    <string name="live_off_at">Αποβίβαση</string>
+    <string name="live_almost_there">Σχεδόν φτάσατε</string>
+    <string name="live_at_your_stop">Στη στάση σας</string>
+    <string name="live_now">Τώρα</string>
+    <string name="live_in">%1$s σε %2$s</string>
+    <string name="live_is_here">%1$s: έφτασε</string>
+    <string name="live_is_away">%1$s: %2$s μακριά</string>
+    <string name="live_turn_left">Αριστερά</string>
+    <string name="live_turn_right">Δεξιά</string>
+    <string name="live_bear_left">Ελαφρά αριστερά</string>
+    <string name="live_bear_right">Ελαφρά δεξιά</string>
+    <string name="live_turn_back">Αναστροφή</string>
+    <string name="live_continue">Ευθεία</string>
+    <string name="live_arrive">Άφιξη</string>
+    <string name="live_train">Τρένο</string>
+    <string name="live_stop_tracking">Τέλος παρακολούθησης</string>
+
     <plurals name="stops_count">
         <item quantity="one">Στάσεις: %1$d</item>
         <item quantity="other">Στάσεις: %1$d</item>
@@ -205,5 +241,13 @@
     <plurals name="ticket_machines_count">
         <item quantity="one">%1$d μηχάνημα εισιτηρίων</item>
         <item quantity="other">%1$d μηχανήματα εισιτηρίων</item>
+    </plurals>
+    <plurals name="live_stops">
+        <item quantity="one">%1$d στάση</item>
+        <item quantity="other">%1$d στάσεις</item>
+    </plurals>
+    <plurals name="live_stops_away">
+        <item quantity="one">%1$d στάση μακριά</item>
+        <item quantity="other">%1$d στάσεις μακριά</item>
     </plurals>
 </resources>

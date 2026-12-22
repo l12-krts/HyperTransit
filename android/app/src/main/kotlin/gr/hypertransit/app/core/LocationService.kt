@@ -44,7 +44,10 @@ class LocationService(private val context: Context) {
     var heading: Double? by mutableStateOf(null)
         private set
 
-    private enum class Running { OFF, FULL, BACKGROUND }
+    /** What to keep listening for after the app has left the screen. */
+    enum class Background { NOTHING, ROUGH, PRECISE }
+
+    private enum class Running { OFF, FULL, ROUGH, PRECISE }
 
     private val manager = context.getSystemService(LocationManager::class.java)
     private val sensors = context.getSystemService(SensorManager::class.java)
@@ -54,7 +57,8 @@ class LocationService(private val context: Context) {
     private var running = Running.OFF
     private var precise = false
     private var visibleActivities = 0
-    private var backgroundLive = false
+    private var background = Background.NOTHING
+    private var seenAt = 0L
     private var last: Location? = null
     private var declination = 0.0
     private var headingAt = 0L
@@ -63,7 +67,7 @@ class LocationService(private val context: Context) {
         (context.applicationContext as Application).registerActivityLifecycleCallbacks(object : Application.ActivityLifecycleCallbacks {
             override fun onActivityStarted(activity: Activity) {
                 visibleActivities++
-                if (running == Running.BACKGROUND) start()
+                if (running != Running.OFF) start()
             }
 
             override fun onActivityStopped(activity: Activity) {
@@ -96,15 +100,21 @@ class LocationService(private val context: Context) {
         }
     }
 
-    /** Keeps updates coming, less often, while the app is in the background with a vehicle pinned. */
-    fun setBackgroundLive(on: Boolean) {
-        backgroundLive = on
-        if (!on && running == Running.BACKGROUND) stop()
+    /** Keeps updates coming, less often, while the app is in the background with a trip or a vehicle followed. */
+    fun keepInBackground(what: Background) {
+        if (background == what) return
+        background = what
+        if (visibleActivities == 0 && running != Running.OFF) leaveScreen()
     }
 
-    private fun leaveScreen() {
-        if (backgroundLive) run(Running.BACKGROUND) else stop()
+    private fun leaveScreen() = when (background) {
+        Background.NOTHING -> stop()
+        Background.ROUGH -> run(Running.ROUGH)
+        Background.PRECISE -> run(Running.PRECISE)
     }
+
+    /** The position, unless nothing has been heard for longer than [seconds], as in a tunnel. */
+    fun recent(seconds: Double): LatLon? = coordinate?.takeIf { (SystemClock.elapsedRealtimeNanos() - seenAt) / 1e9 <= seconds }
 
     private fun run(level: Running) {
         val fine = granted(ACCESS_FINE_LOCATION)
@@ -118,8 +128,7 @@ class LocationService(private val context: Context) {
         precise = fine
         val full = level == Running.FULL
         val request = LocationRequestCompat.Builder(if (full) 1_000L else 10_000L)
-            .setQuality(if (full) LocationRequestCompat.QUALITY_HIGH_ACCURACY else LocationRequestCompat.QUALITY_BALANCED_POWER_ACCURACY)
-            .setMinUpdateDistanceMeters(10f)
+            .setQuality(if (level == Running.ROUGH) LocationRequestCompat.QUALITY_BALANCED_POWER_ACCURACY else LocationRequestCompat.QUALITY_HIGH_ACCURACY)
             .build()
         for (provider in providers(fine)) {
             try {
@@ -147,6 +156,9 @@ class LocationService(private val context: Context) {
     private fun take(l: Location) {
         val old = last
         if (old != null && !supersedes(l.accuracy, old.accuracy, (l.elapsedRealtimeNanos - old.elapsedRealtimeNanos) / 1e9)) return
+        seenAt = l.elapsedRealtimeNanos
+        // Standing still is news for [recent] alone.
+        if (old != null && l.distanceTo(old) < 10 && l.accuracy > old.accuracy * 0.7f) return
         last = l
         coordinate = LatLon(l.latitude, l.longitude)
         accuracy = if (l.hasAccuracy()) l.accuracy.toDouble() else null

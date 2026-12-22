@@ -8,10 +8,9 @@
     <uses-permission android:name="android.permission.VIBRATE" />
     <!-- The ongoing trip / pinned vehicle notification (iOS: Live Activities). -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
-    <uses-permission android:name="android.permission.POST_PROMOTED_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
-    <!-- The same service without location permission, or with a trip alone, which needs no position. -->
+    <!-- The same service without location permission, or before the app may use it. -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
 
     <queries>

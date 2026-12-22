@@ -71,6 +71,11 @@ android {
         }
     }
 
+    // Made-up live notifications for the builds that can open them, and for the tests.
+    for (name in listOf("debug", "screens")) sourceSets.getByName(name) {
+        kotlin.directories.add("src/samples/kotlin")
+        resources.directories.add("src/samples/resources")
+    }
     sourceSets.getByName("screens") {
         manifest.srcFile("src/debug/AndroidManifest.xml")
         res.directories.add("src/debug/res")

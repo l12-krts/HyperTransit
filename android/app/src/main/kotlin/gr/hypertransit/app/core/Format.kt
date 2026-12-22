@@ -40,9 +40,17 @@ object Format {
         return if (m > 0) context.getString(R.string.minutes_late, m) else context.getString(R.string.minutes, m)
     }
 
+    /** Like [distance], in steps a walker can tell apart: "70 m", "180 m", "1.2 km". */
+    fun roughDistance(meters: Double, locale: Locale = Locale.getDefault()): String {
+        val step = if (locale.country in IMPERIAL) 50 / 3.28084 else 10.0
+        return distance(max(1.0, (meters / step).roundToInt().toDouble()) * step, locale)
+    }
+
+    private val IMPERIAL = setOf("US", "GB", "LR", "MM")
+
     /** "70 m", "1.2 km"; feet and miles where roads use them. */
     fun distance(meters: Double, locale: Locale = Locale.getDefault()): String {
-        val imperial = locale.country in setOf("US", "GB", "LR", "MM")
+        val imperial = locale.country in IMPERIAL
         if (!imperial) return if (meters < 1000) "${meters.roundToInt()} m" else String.format(locale, "%.1f km", meters / 1000)
         val feet = meters * 3.28084
         return if (feet < 1000) "${feet.roundToInt()} ft" else String.format(locale, "%.1f mi", meters / 1609.344)

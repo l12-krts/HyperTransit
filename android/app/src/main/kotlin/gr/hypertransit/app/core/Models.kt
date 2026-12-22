@@ -549,3 +549,9 @@ object StopIndex {
             )
         }
 }
+
+/** A piece of a street: [width] is 3 for main roads, 1 for the smallest. */
+@Serializable
+data class StreetLine(@SerialName("w") val width: Int = 1, @SerialName("p") val points: List<List<Double>> = emptyList()) {
+    val coordinates: List<LatLon> get() = points.toLatLon()
+}

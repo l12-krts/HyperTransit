@@ -187,6 +187,42 @@
     <string name="ok">OK</string>
     <string name="resize_panel">Resize panel</string>
 
+    <!-- The live trip and tracked vehicle notifications -->
+    <string name="live_by_timetable">By the timetable</string>
+    <string name="live_arrives_in">Arrives in</string>
+    <string name="live_get_off_in">Get off in</string>
+    <string name="live_get_off_now">Get off now</string>
+    <string name="live_from_you">From you</string>
+    <string name="live_last_seen">Last seen</string>
+    <string name="live_last_stop">Last stop</string>
+    <string name="live_next_stop">Next stop</string>
+    <string name="live_end_of_line">End of line</string>
+    <string name="live_near_you">Near you, %1$s</string>
+    <string name="live_passed">passed</string>
+    <string name="live_leaves_at">%1$s leaves at</string>
+    <string name="live_you_arrive_at">You arrive at</string>
+    <string name="live_you_arrive">You arrive</string>
+    <string name="live_arrived">You have arrived</string>
+    <string name="live_arrived_at">Arrived at</string>
+    <string name="live_next">Next</string>
+    <string name="live_next_is">Next: %1$s</string>
+    <string name="live_off_at">Off at</string>
+    <string name="live_almost_there">Almost there</string>
+    <string name="live_at_your_stop">At your stop</string>
+    <string name="live_now">Now</string>
+    <string name="live_in">%1$s in %2$s</string>
+    <string name="live_is_here">%1$s is here</string>
+    <string name="live_is_away">%1$s is %2$s away</string>
+    <string name="live_turn_left">Turn left</string>
+    <string name="live_turn_right">Turn right</string>
+    <string name="live_bear_left">Bear left</string>
+    <string name="live_bear_right">Bear right</string>
+    <string name="live_turn_back">Turn around</string>
+    <string name="live_continue">Continue</string>
+    <string name="live_arrive">Arrive</string>
+    <string name="live_train">Train</string>
+    <string name="live_stop_tracking">Stop tracking</string>
+
     <plurals name="stops_count">
         <item quantity="one">%1$d stop</item>
         <item quantity="other">%1$d stops</item>
@@ -206,5 +242,13 @@
     <plurals name="ticket_machines_count">
         <item quantity="one">%1$d ticket machine</item>
         <item quantity="other">%1$d ticket machines</item>
+    </plurals>
+    <plurals name="live_stops">
+        <item quantity="one">%1$d stop</item>
+        <item quantity="other">%1$d stops</item>
+    </plurals>
+    <plurals name="live_stops_away">
+        <item quantity="one">%1$d stop away</item>
+        <item quantity="other">%1$d stops away</item>
     </plurals>
 </resources>

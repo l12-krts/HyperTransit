@@ -154,6 +154,12 @@ class ApiClient(baseUrl: String, cacheDir: File?) {
 
     suspend fun placeDetails(osmType: String, osmId: Long): PlaceDetails = get("places", "$osmType:$osmId")
 
+    /** The streets inside a box, for the map of a walk. Older backends don't have it. */
+    suspend fun streets(south: Double, west: Double, north: Double, east: Double): List<StreetLine> = get<StreetsResponse>(
+        "streets",
+        query = mapOf("bbox" to listOf(west, south, east, north).joinToString(",") { String.format(Locale.ROOT, "%.5f", it) }),
+    ).streets
+
     // Trips
 
     suspend fun plan(from: LatLon, to: LatLon, options: PlanOptions): PlanResult = get(
@@ -212,6 +218,7 @@ class ApiClient(baseUrl: String, cacheDir: File?) {
     @Serializable private data class BikesResponse(val stations: List<BikeStation>)
     @Serializable private data class PosResponse(val points: List<PointOfService>)
     @Serializable private data class PlacesResponse(val places: List<Place>)
+    @Serializable private data class StreetsResponse(val streets: List<StreetLine>)
     @Serializable private data class SavedPlacesResponse(val places: List<SavedPlace>)
     @Serializable private data class FavoritesResponse(val favorites: List<Favorite>)
     @Serializable private data class HistoryResponse(val history: List<HistoryEntry>)

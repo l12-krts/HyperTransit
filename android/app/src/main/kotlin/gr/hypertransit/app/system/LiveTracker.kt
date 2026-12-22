@@ -3,9 +3,12 @@ package gr.hypertransit.app.system
 import android.Manifest.permission.ACCESS_COARSE_LOCATION
 import android.app.AlarmManager
 import android.app.Notification
+import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.PackageManager.PERMISSION_GRANTED
+import android.os.PowerManager
 import android.util.Log
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -20,9 +23,9 @@ import gr.hypertransit.app.core.Line
 import gr.hypertransit.app.core.LocationService
 import gr.hypertransit.app.core.Settings
 import gr.hypertransit.app.core.Vehicle
-import gr.hypertransit.app.core.attempt
 import gr.hypertransit.app.core.nowSeconds
 import gr.hypertransit.app.core.prefersGreek
+import java.util.Locale
 import kotlin.math.max
 import kotlin.math.min
 import kotlinx.coroutines.CoroutineScope
@@ -31,13 +34,14 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * The trip in progress and the pinned vehicle, shown as ongoing notifications (iOS: Live Activities,
  * Core/LiveActivityManager.swift). [LiveService] keeps the app running meanwhile; "live" mode
- * refreshes them every few seconds, "timeline" mode only when the timetable says something changes,
- * which is enough because the countdowns run by themselves.
+ * follows positions and live arrivals and refreshes every few seconds while the screen is on, "timeline"
+ * mode goes by the timetable, once a minute. [TripFollower] and [PinFollower] know what to show.
  */
 class LiveTracker(
     private val context: Context,
@@ -67,8 +71,21 @@ class LiveTracker(
     private val tripLoop = Loop()
     private val vehicleLoop = Loop()
 
-    private var currentTrip: LiveTrip? = null
-    private var currentPin: LivePin? = null
+    private val power = context.getSystemService(PowerManager::class.java)
+    private val source = ApiSource(api)
+
+    private var currentTrip: TripFollower? = null
+    private var currentPin: PinFollower? = null
+    private val shown = HashMap<Int, Shown>()
+    private var sample: LiveCard? = null
+
+    /** What a notification says at the moment, so that it is only drawn again for something new. */
+    private class Shown(val card: LiveCard, val locale: Locale, val notification: Notification)
+
+    /** A phone that was asleep shows the present at once when it lights up. */
+    private val screenOn = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) = tick()
+    }
     private var service: LiveService? = null
 
     /** What the service shows as its own notification. */
@@ -76,15 +93,17 @@ class LiveTracker(
 
     init {
         notifications.createChannels()
+        ContextCompat.registerReceiver(context, screenOn, IntentFilter(Intent.ACTION_SCREEN_ON), ContextCompat.RECEIVER_NOT_EXPORTED)
         restore()
     }
 
     // Trip
 
     fun startTrip(itinerary: Itinerary, destination: String) {
-        if (!isAvailable) return
-        follow(LiveTrip(itinerary, destination))
-        store(TRIP, AppJson.encodeToString(currentTrip))
+        if (!isAvailable || itinerary.legs.isEmpty()) return
+        val t = LiveTrip(itinerary, destination)
+        follow(t)
+        store(TRIP, AppJson.encodeToString(t))
     }
 
     fun endTrip() {
@@ -92,37 +111,42 @@ class LiveTracker(
         tripLoop.stop()
         currentTrip = null
         trip = null
+        listen()
         store(TRIP, null)
         alarms.cancel(notifications.action(LiveReceiver.TICK))
         clear(TRIP_ID)
     }
 
     private fun follow(t: LiveTrip) {
-        currentTrip = t
+        val f = TripFollower(t, source, nowSeconds(), ::stopName)
+        currentTrip = f
         trip = t.itinerary
+        shown.remove(TRIP_ID)
         host()
         tripLoop.start {
+            val live = settings.usesLiveUpdates
+            listen()
+            f.load(nowSeconds(), live)
             val now = nowSeconds()
-            if (tripIsOver(t.itinerary, now)) {
+            val card = f.card(now, position(live))
+            if (f.isOver(now)) {
                 endTrip()
                 return@start null
             }
-            notifications.show(TRIP_ID, tripNotification(t))
-            val boundary = nextBoundary(t.itinerary, now)
+            update(TRIP_ID, card)
+            val boundary = nextBoundary(f.itinerary, now)
             wakeAt(boundary)
-            val wait = max(1.0, boundary - now)
-            if (settings.usesLiveUpdates) min(15.0, wait) else wait
+            min(pause(live), max(1.0, boundary - now))
         }
     }
-
-    private fun tripNotification(t: LiveTrip) = notifications.trip(t, nowSeconds(), settings.usesLiveUpdates, ::stopName)
 
     // Pinned vehicle
 
     fun pin(vehicle: Vehicle, line: Line, nextStopName: String?) {
         if (!isAvailable) return
-        follow(LivePin(vehicle, line, nextStopName, nowSeconds()))
-        store(PIN, AppJson.encodeToString(currentPin))
+        val p = LivePin(vehicle, line, nextStopName, nowSeconds())
+        follow(p)
+        store(PIN, AppJson.encodeToString(p))
     }
 
     fun unpin() {
@@ -130,44 +154,67 @@ class LiveTracker(
         vehicleLoop.stop()
         currentPin = null
         pinnedVehicleId = null
-        location.setBackgroundLive(false)
+        listen()
         store(PIN, null)
         clear(VEHICLE_ID)
     }
 
     private fun follow(first: LivePin) {
-        currentPin = first
+        val f = PinFollower(first, source)
+        currentPin = f
         pinnedVehicleId = first.vehicle.id
+        shown.remove(VEHICLE_ID)
         host()
-        var fresh = true
         vehicleLoop.start {
-            // The first round shows what the app already knew.
-            if (!fresh) refresh()
-            fresh = false
-            val pin = currentPin ?: return@start null
-            if (pinIsLost(pin, nowSeconds())) {
+            val live = settings.usesLiveUpdates
+            listen()
+            f.load(nowSeconds(), location.coordinate, live)
+            val now = nowSeconds()
+            if (pinIsLost(f.pin, now)) {
                 unpin()
                 return@start null
             }
-            val live = settings.usesLiveUpdates
-            location.setBackgroundLive(live)
-            notifications.show(VEHICLE_ID, vehicleNotification(pin))
+            store(PIN, AppJson.encodeToString(f.pin))
+            update(VEHICLE_ID, f.card(now, location.coordinate))
             if (live) 15.0 else 60.0
         }
     }
 
-    private suspend fun refresh() {
-        val pin = currentPin ?: return
-        val seen = attempt { api.lineVehicles(pin.line.id) }?.vehicles?.firstOrNull { it.id == pin.vehicle.id } ?: return
-        // Unpinned, or another one pinned, while the answer was on its way.
-        if (currentPin !== pin) return
-        currentPin = LivePin(seen, pin.line, seen.nextStop?.let(::stopName), nowSeconds())
-        store(PIN, AppJson.encodeToString(currentPin))
+    // Both
+
+    /** Nobody sees a dark screen; a trip still has to notice where the rider is. */
+    private fun pause(live: Boolean) = if (!live) 60.0 else if (power.isInteractive) 5.0 else 30.0
+
+    private fun position(live: Boolean) = if (live) location.recent(60.0) else null
+
+    /** Has the phone's position followed in the background as closely as needed now. */
+    private fun listen() = location.keepInBackground(
+        when {
+            !settings.usesLiveUpdates -> LocationService.Background.NOTHING
+            currentTrip != null -> LocationService.Background.PRECISE
+            currentPin != null -> LocationService.Background.ROUGH
+            else -> LocationService.Background.NOTHING
+        },
+    )
+
+    private suspend fun update(id: Int, card: LiveCard) {
+        val old = shown[id]
+        if (old?.card == card && old.locale == Locale.getDefault()) return
+        val new = withContext(Dispatchers.Default) { draw(id, card) }
+        shown[id] = new
+        notifications.show(id, new.notification)
     }
 
-    private fun vehicleNotification(p: LivePin): Notification {
-        val now = nowSeconds()
-        return notifications.vehicle(p, vehicleReach(p.vehicle, location.coordinate, now), now, settings.usesLiveUpdates)
+    private fun draw(id: Int, card: LiveCard) =
+        Shown(card, Locale.getDefault(), if (id == VEHICLE_ID && card is LiveCard.Track) notifications.vehicle(card) else notifications.trip(card))
+
+    private fun current(id: Int, card: () -> LiveCard): Notification = (shown[id] ?: draw(id, card()).also { shown[id] = it }).notification
+
+    /** Shows a made-up [card], for CI screenshots. */
+    internal fun show(card: LiveCard) {
+        sample = card
+        shown.clear()
+        host()
     }
 
     private fun stopName(id: String): String? = catalog.stop(id)?.displayName(prefersGreek)
@@ -198,10 +245,10 @@ class LiveTracker(
         val p = currentPin
         val s = service
         when {
-            s == null -> if (isActive) startService()
-            // Position is only needed in the background to tell how far the vehicle is.
-            t != null -> s.show(TRIP_ID, tripNotification(t), usesLocation = p != null && hasLocation)
-            p != null -> s.show(VEHICLE_ID, vehicleNotification(p), usesLocation = hasLocation)
+            s == null -> if (isActive || sample != null) startService()
+            sample != null -> s.show(TRIP_ID, current(TRIP_ID) { sample!! }, usesLocation = false)
+            t != null -> s.show(TRIP_ID, current(TRIP_ID) { t.card(nowSeconds(), position(settings.usesLiveUpdates)) }, hasLocation)
+            p != null -> s.show(VEHICLE_ID, current(VEHICLE_ID) { p.card(nowSeconds(), location.coordinate) }, hasLocation)
             else -> {
                 s.finish(TRIP_ID, notifications.placeholder())
                 // It is on its way out; the next trip needs a new one.
@@ -226,6 +273,7 @@ class LiveTracker(
 
     /** Takes down one notification, handing the service over to the other one if it carried this one. */
     private fun clear(id: Int) {
+        shown.remove(id)
         if (hosted == id || !isActive) host()
         notifications.cancel(id)
     }
