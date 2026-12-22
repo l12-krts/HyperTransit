@@ -69,9 +69,20 @@ extension Maneuver.Turn {
         case .right: "arrow.turn.up.right"
         case .slightLeft: "arrow.up.left"
         case .slightRight: "arrow.up.right"
-        case .straight: "arrow.up"
         case .uTurn: "arrow.uturn.down"
         case .arrive: "mappin.circle.fill"
+        }
+    }
+}
+
+extension Maneuver.Turn {
+    /// For streets without a name.
+    var words: Text {
+        switch self {
+        case .left, .slightLeft: Text("Turn left")
+        case .right, .slightRight: Text("Turn right")
+        case .uTurn: Text("Turn around")
+        case .arrive: Text("Your stop")
         }
     }
 }
@@ -278,7 +289,7 @@ private struct WalkBody: View {
                         Text(turn.metres.roadDistance).font(.system(size: 29, weight: .heavy).monospacedDigit())
                     }
                     .foregroundStyle(.white)
-                    Text(turn.street)
+                    (turn.street.isEmpty ? turn.turn.words : Text(turn.street))
                         .font(.system(size: 15, weight: .bold))
                         .foregroundStyle(.white)
                     after

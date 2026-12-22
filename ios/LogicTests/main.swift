@@ -66,12 +66,17 @@ let at = [0.0, 400, 900]
 check(near(StopStrip.position(at: 650, offsets: at), 1.5, 0.001) && StopStrip.position(at: 2000, offsets: at) == 2, "position")
 check(StopStrip.remaining(at: 390, offsets: at) == 1 && StopStrip.remaining(at: 100, offsets: at) == 2 && StopStrip.remaining(at: 890, offsets: at) == 0, "remaining")
 
-// Turns
-let list = Maneuver.list(
-    steps: [("depart", "A", 60), ("right", "B", 120), ("continue", "B", 40), ("slightly_left", "C", 200), ("left", "D", 80)],
-    length: 1000, destination: "Stop"
-)
-check(list.map(\.turn) == [.right, .slightLeft, .left, .arrive] && near(list[0].at, 120) && list.last!.at == 1000, "turns: \(list)")
+// Turns, from the shape alone
+let walk = FlatPath([p(0, 0), p(0, 60), p(5, 100), p(120, 100), p(128, 106), p(128, 112), p(240, 112), p(300, 170), p(300, 300)])
+let list = Maneuver.list(steps: [("", 58), ("A", 44), ("B", 130), ("B", 115), ("", 80), ("C", 130)], path: walk, destination: "Stop")
+check(list.map(\.turn) == [.right, .slightLeft, .slightLeft, .arrive], "turns: \(list)")
+check(list.map(\.street) == ["B", "", "C", "Stop"] && list.last!.at == walk.length, "streets: \(list.map(\.street))")
+let square = FlatPath([p(0, 0), p(100, 0), p(100, 100), p(0, 100), p(0, 20)])
+check(Maneuver.list(steps: [], path: square, destination: "X").map(\.turn) == [.left, .left, .left, .arrive], "round the block")
+let curve = FlatPath((0...30).map { p(200 * sin(Double($0) * .pi / 90), 200 - 200 * cos(Double($0) * .pi / 90)) })
+check(Maneuver.list(steps: [], path: curve, destination: "X").count == 1, "a long gentle curve is no turn")
+check(Maneuver.list(steps: [], path: FlatPath([p(0, 0), p(0, 90), p(4, 90), p(4, 0)]), destination: "X").first?.turn == .uTurn, "turning back")
+check([(-350, "right"), (350, "none"), (-90, "left"), (180, "uTurn")].allSatisfy { d, w in (Maneuver.Turn(degrees: Double(d))?.rawValue ?? "none") == (d == -350 ? "none" : w) }, "angles wrap")
 
 // Which step of the trip
 let t0 = Date(timeIntervalSince1970: 1_800_000_000)

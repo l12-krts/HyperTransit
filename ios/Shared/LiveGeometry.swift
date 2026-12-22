@@ -305,38 +305,66 @@ struct StopStrip: Codable, Hashable, Sendable {
 // MARK: - Walking directions
 
 struct Maneuver: Hashable, Sendable {
-    enum Turn: String, Codable, Sendable { case left, right, slightLeft, slightRight, straight, uTurn, arrive }
+    enum Turn: String, Codable, Sendable { case left, right, slightLeft, slightRight, uTurn, arrive }
     var turn: Turn
+    /// Empty when the map has no name for it.
     var street: String
     /// Metres from the start of the walk.
     var at: Double
 
-    /// The planner's steps say "turn onto this street, then go this far". Only real turns stay:
-    /// "carry on" and corners a few metres apart would bury the next one that matters.
-    static func list(steps: [(turn: String, street: String, metres: Double)], length: Double, destination: String) -> [Maneuver] {
-        let total = steps.reduce(0) { $0 + $1.metres }
-        let scale = total > 0 ? length / total : 1
-        var at = 0.0
+    /// The turns of a walk, read off its shape: the planners name the streets but call every step
+    /// "continue". Bends a few metres apart count as one, so a crossing isn't two turns.
+    static func list(steps: [(street: String, metres: Double)], path: FlatPath, destination: String) -> [Maneuver] {
+        let length = path.length
         var out: [Maneuver] = []
-        for (i, s) in steps.enumerated() {
-            if i > 0, let turn = Turn(planner: s.turn), at * scale < length - 8 {
-                out.append(Maneuver(turn: turn, street: s.street, at: at * scale))
-            }
-            at += s.metres
+        let corners = FlatPath.simplify(path.points, tolerance: 4)
+        var spots: [Double] = []
+        for c in corners.dropFirst().dropLast() {
+            // On the line itself, and never before the last one.
+            if let i = path.points.firstIndex(of: c), path.along[i] > (spots.last ?? 0) { spots.append(path.along[i]) }
+        }
+        var k = 0
+        while k < spots.count {
+            let first = spots[k]
+            while k + 1 < spots.count, spots[k + 1] - spots[k] < 18 { k += 1 }
+            let last = spots[k]
+            k += 1
+            guard first > 5, last < length - 8 else { continue }
+            let a = path.point(at: first - 14), b = path.point(at: first)
+            let c = path.point(at: last), d = path.point(at: last + 14)
+            guard let turn = Turn(degrees: heading(c, d) - heading(a, b)) else { continue }
+            out.append(Maneuver(turn: turn, street: street(at: last, steps: steps, length: length), at: first))
         }
         out.append(Maneuver(turn: .arrive, street: destination, at: length))
         return out
     }
+
+    private static func heading(_ a: FlatPoint, _ b: FlatPoint) -> Double { atan2(b.x - a.x, b.y - a.y) * 180 / .pi }
+
+    /// The street you are on soon after a turn.
+    private static func street(at metres: Double, steps: [(street: String, metres: Double)], length: Double) -> String {
+        let total = steps.reduce(0) { $0 + $1.metres }
+        guard total > 0 else { return "" }
+        let from = metres / length * total
+        var end = 0.0
+        for s in steps {
+            end += s.metres
+            // The planner's step may start a little before or after the corner.
+            if end > from + 6, !s.street.isEmpty { return end - s.metres < from + 40 ? s.street : "" }
+        }
+        return ""
+    }
 }
 
 extension Maneuver.Turn {
-    /// OpenTripPlanner words, as MOTIS and the backup planner send them; nil = no turn.
-    init?(planner raw: String) {
-        let t = raw.lowercased()
-        let slight = t.contains("slight")
-        if t.contains("uturn") || t.contains("u_turn") || t.contains("u-turn") { self = .uTurn }
-        else if t.contains("left") { self = slight ? .slightLeft : .left }
-        else if t.contains("right") { self = slight ? .slightRight : .right }
-        else { return nil }
+    /// nil below 35 degrees: following a bend is not a turn.
+    init?(degrees raw: Double) {
+        let d = (raw + 540).truncatingRemainder(dividingBy: 360) - 180
+        switch abs(d) {
+        case ..<35: return nil
+        case ..<55: self = d < 0 ? .slightLeft : .slightRight
+        case ..<155: self = d < 0 ? .left : .right
+        default: self = .uTurn
+        }
     }
 }

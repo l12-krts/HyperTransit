@@ -128,7 +128,7 @@ final class TripTracker {
 
     private func loadStreets(now: Date) async {
         guard case .walk(let i) = progress.stage, streets[i] == nil else { return }
-        if let last = streetTries[i], now.timeIntervalSince(last) < 60 { return }
+        if let last = streetTries[i], now.timeIntervalSince(last) < 20 { return }
         streetTries[i] = now
         let line = itinerary.legs[i].coordinates
         guard let first = line.first else { return }
@@ -196,8 +196,7 @@ final class TripTracker {
         let next = rideIndex
         let goal = next.flatMap { name(itinerary.legs[$0].from) } ?? name(leg.to) ?? destination
         let all = Maneuver.list(
-            steps: leg.steps.map { ($0.turn, $0.street, Double($0.distanceM)) },
-            length: step.path.length, destination: goal
+            steps: leg.steps.map { ($0.street, Double($0.distanceM)) }, path: step.path, destination: goal
         )
         let ahead = all.filter { $0.at > at + 5 }
         let shown = Array((ahead.isEmpty ? all.suffix(1) : ahead.prefix(3)))

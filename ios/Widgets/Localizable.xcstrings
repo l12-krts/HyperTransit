@@ -292,6 +292,36 @@
         }
       }
     },
+    "Turn around": {
+      "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Γύρνα πίσω"
+          }
+        }
+      }
+    },
+    "Turn left": {
+      "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Στρίψε αριστερά"
+          }
+        }
+      }
+    },
+    "Turn right": {
+      "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Στρίψε δεξιά"
+          }
+        }
+      }
+    },
     "You arrive": {
       "localizations": {
         "el": {
@@ -308,6 +338,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Έφτασες"
+          }
+        }
+      }
+    },
+    "Your stop": {
+      "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Η στάση σου"
           }
         }
       }
