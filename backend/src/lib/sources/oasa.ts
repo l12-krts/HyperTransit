@@ -67,6 +67,7 @@ export async function lineVehicles(detail: LineDetail): Promise<Vehicle[]> {
           mode: detail.line.mode,
           label: l.VEH_NO,
           headsign: p.headsign,
+          pattern: p.id,
           lat: pos[1],
           lon: pos[0],
           bearing: heading,

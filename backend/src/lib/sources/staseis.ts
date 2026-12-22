@@ -114,7 +114,7 @@ export function mapVehicle(v: SVehicle): Vehicle {
   };
 }
 
-/** Proastiakos lines missing upstream (A2), built by scripts/build-proastiakos.mjs. */
+/** Proastiakos lines missing (A2) or misdrawn (A1) upstream, built by scripts/build-proastiakos.mjs. */
 interface ExtraLine extends LineDetail {
   trainNumbers: string[];
   headsigns: string[];
@@ -147,6 +147,13 @@ export function lines(): Promise<Line[]> {
   });
 }
 
+/** A stop's lines, with the extra lines added where they call and removed where they don't. */
+async function stopLines(stopId: string, upstream: string[]): Promise<string[]> {
+  const xs = await extras();
+  const kept = upstream.filter((id) => xs.every((x) => x.line.id !== id || x.stops[stopId]));
+  return [...new Set([...kept, ...xs.filter((x) => x.stops[stopId]).map((x) => x.line.id)])];
+}
+
 export async function lineDetail(id: string): Promise<LineDetail> {
   const extra = (await extras()).find((x) => x.line.id === id);
   if (extra) return { line: extra.line, patterns: extra.patterns, stops: extra.stops };
@@ -177,12 +184,7 @@ export function allStops(): Promise<Stop[]> {
       `${base()}/v2/stops`,
       { timeoutMs: 30_000 },
     );
-    // Stations on the extra Proastiakos lines list them too.
-    const extraLines = new Map<string, string[]>();
-    for (const x of await extras()) {
-      for (const sid of Object.keys(x.stops)) extraLines.set(sid, [...(extraLines.get(sid) ?? []), x.line.id]);
-    }
-    return d.stops.map(([id, name, lat, lon, modes, ls]) => ({
+    return Promise.all(d.stops.map(async ([id, name, lat, lon, modes, ls]) => ({
       id,
       name,
       nameEn: null,
@@ -190,8 +192,9 @@ export function allStops(): Promise<Stop[]> {
       lat,
       lon,
       modes: modes.map(toMode),
-      lines: [...new Set([...ls, ...(extraLines.get(id) ?? [])])],
-    }));
+      // Only Proastiakos stations can be on an extra line.
+      lines: id.startsWith("proastiakos:") ? await stopLines(id, ls) : ls,
+    })));
   });
 }
 
@@ -210,9 +213,7 @@ export function stopDetail(id: string): Promise<{ stop: Stop | null; arrivals: A
       })),
     );
     const stop = d.stop ? mapStop(d.stop) : null;
-    if (stop) {
-      for (const x of await extras()) if (x.stops[stop.id] && !stop.lines.includes(x.line.id)) stop.lines.push(x.line.id);
-    }
+    if (stop) stop.lines = await stopLines(stop.id, stop.lines);
     return {
       stop,
       arrivals: arrivals.map((a) => ({

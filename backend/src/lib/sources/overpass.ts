@@ -22,7 +22,7 @@ const MIRRORS = [
   "https://maps.mail.ru/osm/tools/overpass/api/interpreter",
 ];
 
-async function overpass(query: string): Promise<OsmElement[]> {
+async function overpass(query: string, timeoutMs = 25_000): Promise<OsmElement[]> {
   let last: UpstreamError | null = null;
   for (const url of [...new Set(MIRRORS)]) {
     try {
@@ -34,7 +34,7 @@ async function overpass(query: string): Promise<OsmElement[]> {
           "user-agent": "HyperTransit/0.1 (self-hosted transit app)",
         },
         body: `data=${encodeURIComponent(query)}`,
-        signal: AbortSignal.timeout(25_000),
+        signal: AbortSignal.timeout(timeoutMs),
       });
       if (!res.ok) {
         last = new UpstreamError(url, res.status);
@@ -215,5 +215,25 @@ export function stationIndoor(lat: number, lon: number, radius = 220) {
       );
       out geom tags;`);
     return toIndoorGeoJSON(els);
+  });
+}
+
+export interface NumberedAddress {
+  street: string | null;
+  houseNumber: string;
+  lat: number;
+  lon: number;
+}
+
+/** Everything with a street number within `radius` metres. */
+export async function numberedAddresses(lat: number, lon: number, radius: number): Promise<NumberedAddress[]> {
+  const rows = await overpass(
+    `[out:json][timeout:5];nwr["addr:housenumber"](around:${radius},${lat},${lon});out tags center 80;`,
+    5_000,
+  );
+  return rows.flatMap((e) => {
+    const at = e.center ?? (e.lat !== undefined && e.lon !== undefined ? { lat: e.lat, lon: e.lon } : null);
+    const houseNumber = e.tags?.["addr:housenumber"];
+    return at && houseNumber ? [{ street: e.tags?.["addr:street"] ?? null, houseNumber, ...at }] : [];
   });
 }

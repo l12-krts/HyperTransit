@@ -15,6 +15,15 @@ const out = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "data"
 /** Lines to build: terminals (GTFS stop names, either direction) and how the app shows them. */
 const LINES = [
   {
+    // Upstream files A2's trains under A1, which bends its shape through Ano Liosia.
+    id: "proastiakos:PIRAIR",
+    label: "A1",
+    name: "Πειραιάς – Αεροδρόμιο",
+    nameEn: "Piraeus – Airport",
+    color: "#7E57C2",
+    terminals: ["Πειραιάς", "Αεροδρόμιο"],
+  },
+  {
     id: "proastiakos:A2",
     label: "A2",
     name: "Άνω Λιόσια – Αεροδρόμιο",

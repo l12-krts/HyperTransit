@@ -2,6 +2,7 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { authed } from "@/lib/auth";
 import { cached } from "@/lib/cache";
+import { corridorPieces, type CorridorLine } from "@/lib/corridors";
 import { haversine } from "@/lib/geo";
 import { json } from "@/lib/http";
 import * as staseis from "@/lib/sources/staseis";
@@ -30,27 +31,26 @@ interface Station {
 }
 
 /**
- * Always-on rail network: line shapes, plus stations clustered across operators (a metro
+ * Always-on rail network: line shapes (cut into pieces with a sideways `offset` where lines share
+ * a track), plus stations clustered across operators (a metro
  * station and the Proastiakos station next to it become one marker) with a logo stack,
  * e.g. Σταθμός Λαρίσης → ["ose", "proastiakos", "metro"].
  */
 export const GET = authed(async () => {
-  const data = await cached("network:rail:v3", 6 * 3600_000, async () => {
+  const data = await cached("network:rail:v4", 6 * 3600_000, async () => {
     const rail = (await staseis.lines()).filter((l) => ["metro", "tram", "suburban"].includes(l.mode));
     const details = await Promise.all(rail.map((l) => staseis.lineDetail(l.id).catch(() => null)));
     const ose = await oseNames();
 
-    const lines = [];
+    const shapes: CorridorLine[] = [];
+    const lineProps = new Map<string, { id: string; mode: string; label: string; color: string }>();
     const byStop = new Map<string, Station>();
     for (const d of details) {
       if (!d) continue;
       const p = [...d.patterns].sort((a, b) => b.shape.length - a.shape.length)[0];
       if (p?.shape.length) {
-        lines.push({
-          type: "Feature" as const,
-          geometry: { type: "LineString" as const, coordinates: p.shape },
-          properties: { id: d.line.id, mode: d.line.mode, label: d.line.label, color: d.line.color },
-        });
+        shapes.push({ id: d.line.id, color: d.line.color, shape: p.shape });
+        lineProps.set(d.line.id, { id: d.line.id, mode: d.line.mode, label: d.line.label, color: d.line.color });
       }
       const logo: Logo = d.line.mode === "suburban" ? "proastiakos" : (d.line.mode as Logo);
       for (const s of Object.values(d.stops)) {
@@ -61,6 +61,14 @@ export const GET = authed(async () => {
         byStop.set(s.id, st);
       }
     }
+
+    // Side-by-side order on shared track: metro, tram, then A1–A4.
+    shapes.sort((a, b) => a.id.replace("stasy:", " ").localeCompare(b.id.replace("stasy:", " ")));
+    const lines = corridorPieces(shapes).map((p) => ({
+      type: "Feature" as const,
+      geometry: { type: "LineString" as const, coordinates: p.coordinates },
+      properties: { ...lineProps.get(p.id)!, offset: p.offset },
+    }));
 
     // Merge stations of different operators that sit within 180 m of each other.
     const clusters: Station[] = [];

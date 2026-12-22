@@ -33,9 +33,23 @@ export interface Stop {
   lines: string[];
 }
 
+/** One real route of a line: 314, 314Β, or 314 "via Panorama". See lib/variants.ts. */
+export interface Variant {
+  id: string;
+  label: string; // "314Β"
+  title: string; // the route's name without its letter and notes
+  note: string | null; // "ΜΕΣΩ ΠΑΝΟΡΑΜΑΤΟΣ"
+  /** Market-day, school or temporary routing. */
+  occasional: boolean;
+  /** Pattern ids, one per direction. */
+  patterns: string[];
+}
+
 export interface LineDetail {
   line: Line;
   patterns: Pattern[];
+  /** Main route first. */
+  variants?: Variant[];
   stops: Record<string, Stop>;
 }
 
@@ -48,6 +62,8 @@ export interface Vehicle {
   mode: Mode;
   label: string | null;
   headsign: string | null;
+  /** The pattern it is running, when the source says (OASA buses). */
+  pattern?: string | null;
   lat: number;
   lon: number;
   bearing: number | null;
