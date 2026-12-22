@@ -79,6 +79,10 @@ for item in ${SCREENS:-$default}; do
   launch "$screen"
   case "$screen" in *@closed) sleep 24 ;; line:* | pin:* | *@collapsed) sleep 14 ;; *) sleep 11 ;; esac
   adb exec-out screencap -p > "$out/$name.png"
+  if [ "$screen" = home ]; then # TEMPORARY
+    for i in 1 2 3; do sleep 12; adb exec-out screencap -p > "$out/$name-later$i.png"; done
+    adb shell top -b -n 1 -m 8 | tail -9
+  fi
   if [ -n "$rec" ]; then
     wait "$rec"
     adb pull /sdcard/rec.mp4 "$out/$name.mp4" >/dev/null

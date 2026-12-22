@@ -72,6 +72,10 @@ internal class MapStyle(
             applyConfig()
             Log.i(TAG, "Map style loaded")
         }
+        // TEMPORARY: tracing
+        map.subscribeSourceDataLoaded { e -> if (e.sourceId.startsWith("network") || e.sourceId == "bus-stops") Log.i(TAG, "trace source ${e.sourceId} ${e.type} loaded=${e.loaded}") }
+        map.subscribeMapIdle { Log.i(TAG, "trace idle zoom=${map.cameraState.zoom} layer=${map.styleLayerExists("rail-lines")}") }
+        map.subscribeMapLoaded { Log.i(TAG, "trace map loaded") }
         map.loadStyle(Style.STANDARD)
     }
 

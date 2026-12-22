@@ -261,6 +261,7 @@ private fun MapData(map: MainMap) {
     LaunchedEffect(catalog.network) {
         val network = catalog.network
         val (lines, stations) = withContext(Dispatchers.Default) { MapFeatures.networkLines(network) to MapFeatures.stations(network) }
+        android.util.Log.i(TAG, "trace network ${lines.features()?.size} lines ${stations.features()?.size} stations")
         layers.networkLines.featureCollection(lines)
         layers.networkStations.featureCollection(stations)
     }
