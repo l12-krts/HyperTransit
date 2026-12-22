@@ -44,10 +44,10 @@ launch() { # screen, or "signin"
 }
 
 adb logcat -c
-statusbar
 # The first launch downloads the stop index and map tiles.
 launch home
 sleep 30
+statusbar
 
 n=0
 failed=0
@@ -78,7 +78,7 @@ for item in ${SCREENS:-$default}; do
   echo "$item → $name.png"
 done
 
-adb logcat -d -v time > "$out/logcat.txt"
+adb logcat -d -v time | grep -vE ' [VD]/' > "$out/logcat.txt"
 if grep -E 'FATAL EXCEPTION|Fatal signal|ANR in gr\.hypertransit' "$out/logcat.txt"; then failed=1; fi
 grep -A25 'FATAL EXCEPTION' "$out/logcat.txt" | head -80
 grep -E ' [EW]/(HyperTransit|Mapbox)' "$out/logcat.txt" | cut -c1-300 | sort -k3 | uniq -c -f2 | head -40
