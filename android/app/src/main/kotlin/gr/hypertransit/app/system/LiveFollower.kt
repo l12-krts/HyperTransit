@@ -33,8 +33,8 @@ private class Pace(private val seconds: Double) {
 }
 
 /** Follows a trip: [load] asks for what the current leg needs, [card] shows it. */
-internal class TripFollower(val trip: LiveTrip, private val source: LiveSource, now: Double, private val stopName: (String) -> String?) {
-    private val progress = TripProgress(trip.itinerary, now)
+internal class TripFollower(val trip: LiveTrip, private val source: LiveSource, private val stopName: (String) -> String?) {
+    private val progress = TripProgress(trip.itinerary)
     private val lines = HashMap<String, LineDetail>()
     private val linePace = Pace(60.0)
     private val arrivalPace = Pace(15.0)
@@ -50,7 +50,8 @@ internal class TripFollower(val trip: LiveTrip, private val source: LiveSource, 
 
     val itinerary get() = progress.itinerary
 
-    fun isOver(now: Double) = arrivedAt?.let { now > it + LINGER } ?: false
+    /** Two minutes after arriving; an hour after it should have ended nobody is on it any more. */
+    fun isOver(now: Double) = arrivedAt?.let { now > it + LINGER } ?: (now > progress.itinerary.arriveAt + 3600)
 
     /** [live] allows asking for live times and positions as well. */
     suspend fun load(now: Double, live: Boolean) {
@@ -63,13 +64,17 @@ internal class TripFollower(val trip: LiveTrip, private val source: LiveSource, 
         }
         val line = leg.line ?: return
         if (line !in lines && linePace.isDue(now)) {
-            source.line(line)?.let { lines[line] = it }
-            if (index == at) route = null
+            val found = source.line(line)
+            if (found != null) {
+                lines[line] = found
+                if (index == at) route = null
+                if (progress.index == at && leg.shape.size < 2) progress.runsAlong(legRoute(leg, found, prefersGreek, stopName))
+            }
         }
         val stop = leg.from.stop
         if (!live || progress.isBoarded || stop == null || !arrivalPace.isDue(now)) return
         val headsigns = setOfNotNull(leg.headsign, lines[line]?.let { d -> patternOf(leg, d)?.headsign })
-        val next = pickArrival(source.arrivals(stop) ?: return, leg, headsigns, now, arrival) ?: return
+        val next = pickArrival(source.arrivals(stop) ?: return, leg, headsigns, now, arrival?.takeIf { it.at > now - 60 }) ?: return
         val seen = next.vehicle?.let { id -> source.vehicles(line)?.firstOrNull { it.id == id } }
         // The rider moved on while the answers were on their way.
         if (progress.index != at || progress.isBoarded) return
@@ -91,7 +96,8 @@ internal class TripFollower(val trip: LiveTrip, private val source: LiveSource, 
 
     /** What the rider sees now; [fix] is where they are, if that is known. */
     fun card(now: Double, fix: LatLon?): LiveCard {
-        while (!progress.hasArrived && trip.itinerary.legs.isNotEmpty()) {
+        progress.update(now, fix)
+        if (!progress.hasArrived) {
             if (index != progress.index) {
                 index = progress.index
                 route = null
@@ -104,14 +110,10 @@ internal class TripFollower(val trip: LiveTrip, private val source: LiveSource, 
             if (leg.kind == Leg.Kind.RIDE) {
                 val r = route ?: legRoute(leg, leg.line?.let(lines::get), prefersGreek, stopName).also { route = it }
                 val position = ridePosition(r, leg, now, fix)
-                progress.update(now, position.copy(s = position.s - r.from), r.to - r.from)
-                if (progress.index != index || progress.hasArrived) continue
                 return if (progress.isBoarded) rideCard(leg, r, position) else waitCard(leg, r, leg.departAt, vehicle, now, progress.itinerary.arriveAt)
             }
             val (plane, path) = walk ?: Plane(leg.drawnCoordinates.first()).let { it to RoutePath(leg.drawnCoordinates.map(it::pt)) }.also { walk = it }
             val position = walkPosition(plane, path, leg, now, fix)
-            progress.update(now, position, path.length)
-            if (progress.index != index || progress.hasArrived) continue
             val place = leg.to.stop?.let(stopName) ?: leg.to.name ?: trip.destination.takeIf { index == trip.itinerary.legs.lastIndex }
             return walkCard(leg, plane, path, position, progress.nextRide, progress.itinerary.arriveAt, place, streets.orEmpty())
         }

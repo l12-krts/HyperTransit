@@ -56,6 +56,36 @@ internal class RoutePath(val points: List<Pt>) {
         return atan2(to.y - from.y, to.x - from.x)
     }
 
+    /** Degrees clockwise from north, looking from [a] to [b] meters along. */
+    fun compass(a: Double, b: Double): Double {
+        val p = at(a)
+        val q = at(b)
+        return Math.toDegrees(atan2(q.x - p.x, q.y - p.y))
+    }
+
+    /** How far along the corners are that remain when points straying less than [tolerance] are dropped (Douglas-Peucker). */
+    fun corners(tolerance: Double): List<Double> {
+        val keep = sortedSetOf<Int>()
+        val todo = ArrayDeque(listOf(0 to points.lastIndex))
+        while (todo.isNotEmpty()) {
+            val (a, b) = todo.removeLast()
+            val far = (a + 1 until b).maxByOrNull { beside(it, a, b) } ?: continue
+            if (beside(far, a, b) <= tolerance) continue
+            keep += far
+            todo += a to far
+            todo += far to b
+        }
+        return keep.map { cumulative[it] }.distinct()
+    }
+
+    private fun beside(i: Int, a: Int, b: Int): Double {
+        val dx = points[b].x - points[a].x
+        val dy = points[b].y - points[a].y
+        val len2 = dx * dx + dy * dy
+        val t = if (len2 > 0) (((points[i].x - points[a].x) * dx + (points[i].y - points[a].y) * dy) / len2).coerceIn(0.0, 1.0) else 0.0
+        return hypot(points[i].x - points[a].x - dx * t, points[i].y - points[a].y - dy * t)
+    }
+
     fun between(a: Double, b: Double): List<Pt> {
         if (points.size < 2) return points
         val from = a.coerceIn(0.0, length)

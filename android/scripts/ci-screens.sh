@@ -4,7 +4,7 @@
 #
 # SCREENS: space-separated names of AppModel.openScreenshotRoute(). Options go in front, joined by
 # commas: "dark/home", "el/line:oasa:314", "dark,el/panel"; "video/pin:37.98,23.73" also records it.
-# PART: pages, lines, looks or touch runs a quarter of the default set, so CI can run them side by side.
+# PART: pages, lines, looks, touch or live runs one part of the default set, so CI can run them side by side.
 set -uo pipefail
 apk="$1"
 out="$2"
@@ -19,7 +19,7 @@ case "$part" in
   pages) default="$pages" ;;
   lines) default="$lines" ;;
   looks) default="$looks" ;;
-  touch) default="" ;;
+  touch | live) default="" ;;
   *) default="$pages $lines $looks" ;;
 esac
 # Screens picked by hand are taken once, not once per part.
@@ -33,7 +33,10 @@ adb shell settings put global sysui_demo_allowed 1
 adb reverse "tcp:$port" "tcp:$port"
 adb install -r -g "$apk" >/dev/null || exit 1
 # Syntagma square, repeated because a fix is only delivered while someone listens.
-(while true; do adb emu geo fix 23.7348 37.9755 >/dev/null 2>&1; sleep 2; done) &
+place="$(mktemp)"
+echo 23.7348 37.9755 > "$place"
+# shellcheck disable=SC2046
+(while true; do adb emu geo fix $(cat "$place") >/dev/null 2>&1; sleep 2; done) &
 geo=$!
 trap 'kill $geo' EXIT
 
@@ -51,6 +54,28 @@ launch() { # screen, or "signin"
   [ "$1" = signin ] || extras+=(--es HTDemoToken "$DEMO_TOKEN" --es HTScreen "$1")
   adb shell am force-stop "$pkg"
   adb shell am start -W -n "$pkg/.MainActivity" "${extras[@]}" | grep -E '^(Status|TotalTime|Error)' | tr '\n' ' '
+}
+
+snap() { adb exec-out screencap -p > "$out/$1.png"; }
+
+tap_text() { # a text on screen, or the beginning of one
+  local xy
+  adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+  xy="$(adb exec-out cat /sdcard/ui.xml | python3 -c '
+import re, sys
+want = sys.argv[1]
+for text, a, b, c, d in [(t, *r) for t, s, *r in re.findall(r"text=\"([^\"]*)\"[^>]*content-desc=\"([^\"]*)\"[^>]*bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]\"", sys.stdin.read()) for t in (t, s)]:
+  if text.startswith(want):
+      print((int(a) + int(c)) // 2, (int(b) + int(d)) // 2)
+      break
+' "$1")"
+  if [ -z "$xy" ]; then
+    failed=1
+    echo "::error::tour: \"$1\" is not on the screen"
+    return
+  fi
+  # shellcheck disable=SC2086
+  adb shell input tap $xy
 }
 
 adb logcat -c
@@ -121,26 +146,6 @@ if [ -z "${SCREENS:-}" ] && [[ "$part" == all || "$part" == touch ]]; then
   adb pull /sdcard/tour.mp4 "$out/tour.mp4" >/dev/null
 
   # A trip from Syntagma to Piraeus, followed as an ongoing notification.
-  tap_text() { # a text on screen, or the beginning of one
-    local xy
-    adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
-    xy="$(adb exec-out cat /sdcard/ui.xml | python3 -c '
-import re, sys
-want = sys.argv[1]
-for text, a, b, c, d in re.findall(r"text=\"([^\"]*)\"[^>]*bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]\"", sys.stdin.read()):
-    if text.startswith(want):
-        print((int(a) + int(c)) // 2, (int(b) + int(d)) // 2)
-        break
-' "$1")"
-    if [ -z "$xy" ]; then
-      failed=1
-      echo "::error::tour: \"$1\" is not on the screen"
-      return
-    fi
-    # shellcheck disable=SC2086
-    adb shell input tap $xy
-  }
-  snap() { adb exec-out screencap -p > "$out/$1.png"; }
   adb shell am force-stop "$pkg"
   launch pin:37.9420,23.6465
   sleep 14
@@ -158,6 +163,24 @@ for text, a, b, c, d in re.findall(r"text=\"([^\"]*)\"[^>]*bounds=\"\[(\d+),(\d+
   adb shell cmd statusbar expand-notifications
   sleep 8
   snap trip-4-notification
+  # The same trip further on, by moving the phone: at the stop, then halfway along the ride.
+  curl -fsS -H "Authorization: Bearer $DEMO_TOKEN" "http://127.0.0.1:$port/api/plan?from=37.9755,23.7348&to=37.9420,23.6465" > "$out/plan.json"
+  spot() { # where on the first ride, from 0 to 1
+    python3 -c '
+import json, sys
+legs = json.load(open(sys.argv[1]))["itineraries"][0]["legs"]
+ride = next(l for l in legs if l["kind"] == "ride")
+shape = [[ride["from"]["lon"], ride["from"]["lat"]]] + ride["shape"]
+print(*shape[int(float(sys.argv[2]) * (len(shape) - 1))])
+' "$out/plan.json" "$1" > "$place"
+    echo "moved to $(cat "$place")"
+  }
+  spot 0
+  sleep 40
+  snap trip-4b-waiting
+  spot 0.5
+  sleep 40
+  snap trip-4c-riding
   adb shell cmd statusbar collapse
   adb shell input keyevent HOME
   sleep 3
@@ -166,6 +189,32 @@ for text, a, b, c, d in re.findall(r"text=\"([^\"]*)\"[^>]*bounds=\"\[(\d+),(\d+
     failed=1
     echo "::error::the app stopped during the tour"
   fi
+fi
+
+# The live notifications with made-up trips, open and closed, in light and dark.
+if [ -z "${SCREENS:-}" ] && [[ "$part" == all || "$part" == live ]]; then
+  light=day
+  for look in light dark el; do
+    adb shell am force-stop "$pkg"
+    [ "$look" = dark ] && night=yes || night=no
+    [ "$look" = el ] && locale=el-GR || locale=en-IE
+    adb shell cmd uimode night "$night" >/dev/null
+    adb shell cmd locale set-app-locales "$pkg" --locales "$locale" >/dev/null
+    for card in walk wait ride ride-timetable ride-long track track-south; do
+      launch "live:$card"
+      sleep 6
+      adb shell cmd statusbar expand-notifications
+      sleep 4
+      snap "live-$look-$card"
+      # Greek is there for the texts; how it closes is the same.
+      if [ "$look" != el ]; then
+        tap_text Collapse
+        sleep 2
+        snap "live-$look-$card-small"
+      fi
+      adb shell cmd statusbar collapse
+    done
+  done
 fi
 
 adb logcat -d -v time | grep -vE ' [VD]/' > "$out/logcat.txt"

@@ -1,5 +1,8 @@
 package gr.hypertransit.app.system
 
+import gr.hypertransit.app.core.*
+import kotlin.math.*
+import kotlinx.coroutines.test.runTest
 import org.junit.Assert.*
 import org.junit.Test
 
@@ -64,24 +67,112 @@ class LiveStateTest {
         assertNull(pickArrival(listOf(a, c), leg, setOf("ΤΕΡΜΑ"), now, b))
     }
 
-    @Test fun `a late vehicle moves the rest of the trip`() {
-        val trip = LiveSamples.trip(now)
-        val p = TripProgress(trip, now + 500)
+    private fun path(vararg p: Pair<Int, Int>) = RoutePath(p.map { (x, y) -> Pt(x.toDouble(), y.toDouble()) })
+    private fun steps(vararg s: Pair<String, Int>) = s.map { (street, m) -> Leg.Step("continue", street, m.toDouble()) }
+
+    @Test fun `turns come from the shape`() {
+        // The same cases as ios/LogicTests.
+        val walk = path(0 to 0, 0 to 60, 5 to 100, 120 to 100, 128 to 106, 128 to 112, 240 to 112, 300 to 170, 300 to 300)
+        val list = turnsOf(steps("" to 58, "A" to 44, "B" to 130, "B" to 115, "" to 80, "C" to 130), walk, "Stop")
+        assertEquals(listOf(90, -45, -45, null), list.map { it.degrees })
+        assertEquals(listOf("B", null, "C", "Stop"), list.map { it.name })
+        val block = path(0 to 0, 100 to 0, 100 to 100, 0 to 100, 0 to 20)
+        assertEquals(listOf(-90, -90, -90, null), turnsOf(emptyList(), block, "X").map { it.degrees })
+        val curve = RoutePath((0..30).map { Pt(200 * sin(it * PI / 90), 200 - 200 * cos(it * PI / 90)) })
+        assertEquals(1, turnsOf(emptyList(), curve, "X").size)
+        assertEquals(180, abs(turnsOf(emptyList(), path(0 to 0, 0 to 90, 4 to 90, 4 to 0), "X").first().degrees!!))
+        assertEquals(listOf(0, 0, -90, 180), listOf(-350.0, 350.0, -90.0, 180.0).map { abs(turnDegrees(it)).let { d -> if (d == 90) -90 else d } })
+    }
+
+    // Walks 400 m east from 0 to 5 min, rides 4 km north from 8 to 20, walks 200 m until 23.
+    private val plane = LatLon(38.0, 23.7)
+    private fun geo(x: Double, y: Double) = LatLon(38.0 + y / 111_320, 23.7 + x / (111_320 * cos(38 * PI / 180)))
+    private fun leg(kind: Leg.Kind, a: LatLon, b: LatLon, from: Int, to: Int) =
+        Leg(kind, from = LegPlace(null, null, a.lat, a.lon), to = LegPlace(null, null, b.lat, b.lon), departAt = from * 60.0, arriveAt = to * 60.0)
+
+    private val trip = Itinerary(
+        0.0, 23 * 60.0, 23 * 60.0,
+        legs = listOf(
+            leg(Leg.Kind.WALK, plane, geo(400.0, 0.0), 0, 5),
+            leg(Leg.Kind.RIDE, geo(400.0, 0.0), geo(400.0, 4000.0), 8, 20),
+            leg(Leg.Kind.WALK, geo(400.0, 4000.0), geo(600.0, 4000.0), 20, 23),
+        ),
+    )
+
+    @Test fun `positions decide the step`() {
+        val p = TripProgress(trip)
+        fun at(minute: Int, x: Double, y: Double) = p.apply { update(minute * 60.0, geo(x, y)) }.let { Triple(it.index, it.isBoarded, it.hasArrived) }
+        assertEquals(Triple(0, false, false), at(3, 200.0, 5.0))
+        assertEquals("late, but still walking", Triple(0, false, false), at(7, 300.0, 0.0))
+        assertEquals(Triple(1, false, false), at(7, 390.0, 0.0))
+        assertEquals("the bus is late", Triple(1, false, false), at(9, 395.0, 5.0))
+        assertEquals(Triple(1, true, false), at(10, 400.0, 500.0))
+        assertEquals("still on it after its time", Triple(1, true, false), at(21, 400.0, 3500.0))
+        assertEquals(Triple(2, false, false), at(22, 400.0, 3980.0))
+        assertEquals(true, at(25, 590.0, 4000.0).third)
+    }
+
+    @Test fun `without positions the timetable decides`() {
+        val p = TripProgress(trip)
+        p.update(6 * 60.0, null)
         assertEquals(1, p.index)
-        p.leavesAt(trip.legs[1].departAt + 300)
-        p.update(trip.legs[1].departAt + 10, null, 1.0)
+        // Five minutes late, and so is all that follows.
+        p.leavesAt(13 * 60.0)
+        p.update(9 * 60.0, null)
         assertFalse(p.isBoarded)
-        p.update(trip.legs[1].departAt + 301, null, 1.0)
+        p.update(13 * 60.0, null)
         assertTrue(p.isBoarded)
-        assertEquals(trip.arriveAt + 300, p.itinerary.arriveAt, 0.0)
-        p.update(trip.arriveAt + 301, null, 1.0)
+        assertEquals(28 * 60.0, p.itinerary.arriveAt, 0.0)
+        p.update(28 * 60.0, null)
         assertTrue(p.hasArrived)
     }
 
-    @Test fun `reaching the stop ends the walk early`() {
-        val p = TripProgress(LiveSamples.trip(now), now + 10)
-        p.update(now + 60, Position(500.0, true), 524.0)
-        assertEquals(1, p.index)
+    private class Source(var arrivals: List<Arrival>, var vehicles: List<Vehicle>) : LiveSource {
+        override suspend fun line(id: String) = LiveSamples.trolley
+        override suspend fun arrivals(stop: String) = arrivals
+        override suspend fun vehicles(line: String) = vehicles
+        override suspend fun streets(south: Double, west: Double, north: Double, east: Double): List<StreetLine>? = null
+    }
+
+    @Test fun `follows a trip from walk to arrival`() = runTest {
+        val d = LiveSamples.trolley
+        val t = LiveSamples.trip(now)
+        val stop = LiveSamples.stop(d, 4)
+        val source = Source(listOf(LiveSamples.arrival(d, stop.id, now + 900, "v1")), listOf(LiveSamples.vehicle(d, 2100.0, now)))
+        val f = TripFollower(LiveTrip(t, "ΔΙΚΑΣΤΗΡΙΑ"), source) { null }
+        f.load(now + 60, true)
+        val walk = f.card(now + 60, null) as LiveCard.Walk
+        assertEquals("15", walk.line?.label)
+        assertTrue("no streets on an older backend", walk.streets.isEmpty())
+        f.card(now + 600, stop.coordinate)
+        f.load(now + 600, true)
+        val wait = f.card(now + 600, stop.coordinate) as LiveCard.Wait
+        assertEquals(5, wait.minutes)
+        assertEquals(2, wait.stopsAway)
+        assertEquals(t.arriveAt + 120, wait.arriveAt, 0.0)
+        val ride = f.card(now + 1300, LiveSamples.along(d, 4568.0)) as LiveCard.Ride
+        assertTrue(ride.isLive)
+        assertEquals(5, ride.stopsLeft)
+        assertTrue(f.card(now + 2500, LiveSamples.stop(d, 13).coordinate) is LiveCard.Arrived)
+        assertFalse(f.isOver(now + 2600))
+        assertTrue(f.isOver(now + 2621))
+    }
+
+    @Test fun `follows a vehicle`() = runTest {
+        val d = LiveSamples.bus
+        val me = LiveSamples.along(d, 7725.0, 330.0)
+        val v = LiveSamples.vehicle(d, 5163.0, now)
+        val near = nearestStop(vehicleRoute(v, d, true)!!, me)
+        val source = object : LiveSource by Source(listOf(LiveSamples.arrival(d, near.id!!, now + 300, "v1")), listOf(v)) {
+            override suspend fun line(id: String) = d
+        }
+        val f = PinFollower(LivePin(v, d.line, null, now), source)
+        f.load(now, me, true)
+        val card = f.card(now, me)
+        assertEquals(5, card.nearMinutes)
+        assertEquals("ΠΥΡΓΟΣ" to "ΓΕΦΥΡΑ", card.last to card.next)
+        val past = trackCard(LiveSamples.vehicle(d, 9000.0, now), d.line.badge, vehicleRoute(v, d, true)!!, me, null, now)
+        assertNull(past.nearMinutes)
     }
 
     @Test fun `ends two minutes after arriving`() {

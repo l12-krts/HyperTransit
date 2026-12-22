@@ -109,33 +109,50 @@ private fun position(plane: Plane, path: RoutePath, from: Double, to: Double, pr
 
 // Walk
 
-/** The turns of a walk from its street-by-street steps, and its end. */
-internal fun turnsOf(leg: Leg, length: Double, destination: String?): List<Turn> {
-    val total = leg.steps.sumOf { it.distanceM }
-    val scale = if (total > 0) length / total else 0.0
+/**
+ * The turns of a walk, read off its shape as in ios Shared/LiveGeometry.swift: the planners name the
+ * streets but call every step "continue". Corners a few meters apart count as one, so a crossing
+ * isn't two turns.
+ */
+internal fun turnsOf(steps: List<Leg.Step>, path: RoutePath, destination: String?): List<Turn> {
+    val spots = path.corners(4.0)
     val turns = mutableListOf<Turn>()
-    var s = 0.0
-    var street: String? = null
-    leg.steps.forEachIndexed { i, step ->
-        val name = step.street.ifEmpty { null }
-        val degrees = turnDegrees(step.turn)
-        // Going straight on is only worth a word when the street changes its name.
-        if (i > 0 && (degrees != 0 || (name != null && name != street))) turns += Turn(s, degrees, name)
-        street = name ?: street
-        s += step.distanceM * scale
+    var k = 0
+    while (k < spots.size) {
+        val first = spots[k]
+        while (k + 1 < spots.size && spots[k + 1] - spots[k] < 18) k++
+        val last = spots[k++]
+        if (first <= 5 || last >= path.length - 8) continue
+        val degrees = turnDegrees(path.compass(last, last + 14) - path.compass(first - 14, first))
+        if (degrees != 0) turns += Turn(first, degrees, streetAfter(last, steps, path.length))
     }
-    // A turn at the very end is the arrival itself.
-    return turns.filter { it.s < length - 5 } + Turn(length, null, destination)
+    return turns + Turn(path.length, null, destination)
 }
 
-private fun turnDegrees(turn: String): Int {
-    val side = if ("left" in turn) -1 else if ("right" in turn) 1 else 0
-    return when {
-        "uturn" in turn || "u_turn" in turn -> if (side > 0) 180 else -180
-        "slight" in turn -> 45 * side
-        "hard" in turn || "sharp" in turn -> 135 * side
-        else -> 90 * side
+/** 0, or a slight (45), full (90) or complete (180) turn, negative to the left. Following a bend is no turn. */
+internal fun turnDegrees(raw: Double): Int {
+    val d = (raw + 540).mod(360.0) - 180
+    val size = when {
+        abs(d) < 35 -> 0
+        abs(d) < 55 -> 45
+        abs(d) < 155 -> 90
+        else -> 180
     }
+    return if (d < 0) -size else size
+}
+
+/** The street the walker is on soon after a corner, if it has a name. */
+private fun streetAfter(s: Double, steps: List<Leg.Step>, length: Double): String? {
+    val total = steps.sumOf { it.distanceM }
+    if (total <= 0) return null
+    val from = s / length * total
+    var end = 0.0
+    for (step in steps) {
+        end += step.distanceM
+        // The planner's step may start a little before or after the corner.
+        if (end > from + 6 && step.street.isNotEmpty()) return step.street.takeIf { end - step.distanceM < from + 40 }
+    }
+    return null
 }
 
 internal fun walkCard(
@@ -143,7 +160,7 @@ internal fun walkCard(
 ): LiveCard.Walk {
     val left = max(0.0, path.length - position.s)
     val seconds = if (path.length > 0) left / path.length * (leg.arriveAt - leg.departAt) else 0.0
-    val turns = turnsOf(leg, path.length, destination)
+    val turns = turnsOf(leg.steps, path, destination)
     return LiveCard.Walk(
         bike = leg.kind == Leg.Kind.BIKE,
         minutes = max(1, ceil(seconds / 60).toInt()),
@@ -222,7 +239,7 @@ internal fun rideCard(leg: Leg, route: LiveRoute, position: Position): LiveCard.
  * direction. Null when there is none.
  */
 internal fun pickArrival(arrivals: List<Arrival>, leg: Leg, headsigns: Set<String>, now: Double, current: Arrival?): Arrival? {
-    val line = arrivals.filter { it.line == leg.line && it.at > now - 60 }.sortedBy { it.at }
+    val line = arrivals.filter { it.line == leg.line && it.at > now - 30 }.sortedBy { it.at }
     if (current?.vehicle != null) return line.firstOrNull { it.vehicle == current.vehicle }
     if (current != null) return line.minByOrNull { abs(it.at - current.at) }?.takeIf { abs(it.at - current.at) < 300 }
     val mine = line.filter { it.headsign in headsigns }

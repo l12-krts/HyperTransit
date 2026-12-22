@@ -1,14 +1,28 @@
 package gr.hypertransit.app.system
 
 import gr.hypertransit.app.core.Itinerary
+import gr.hypertransit.app.core.LatLon
 import gr.hypertransit.app.core.Leg
+import kotlin.math.hypot
 import kotlin.math.max
 
 /**
- * Which leg of a trip the rider is on. The timetable says so, corrected by when the vehicle really
- * comes and by where the rider is. It only moves forward.
+ * Which leg of a trip the rider is on, by the same rules as ios Shared/TripProgress.swift: a good
+ * position decides where there is one, the timetable (corrected by when the vehicle really comes)
+ * elsewhere, as underground. It only moves forward.
  */
-internal class TripProgress(private val planned: Itinerary, now: Double) {
+internal class TripProgress(private val planned: Itinerary) {
+    private class Way(val plane: Plane, val path: RoutePath) {
+        fun project(c: LatLon) = path.project(plane.pt(c))
+        fun fromStart(c: LatLon) = plane.pt(c).let { p -> path.points.first().let { hypot(p.x - it.x, p.y - it.y) } }
+        fun fromEnd(c: LatLon) = plane.pt(c).let { p -> path.points.last().let { hypot(p.x - it.x, p.y - it.y) } }
+    }
+
+    private val ways = planned.legs.mapTo(ArrayList()) { leg ->
+        val plane = Plane(leg.drawnCoordinates.first())
+        Way(plane, RoutePath(leg.drawnCoordinates.map(plane::pt)))
+    }
+
     /** When a ride really leaves, by its place among the legs. */
     private val departures = HashMap<Int, Double>()
 
@@ -16,18 +30,15 @@ internal class TripProgress(private val planned: Itinerary, now: Double) {
     var itinerary: Itinerary = planned
         private set
 
-    var index: Int = planned.legs.indexOfFirst { it.arriveAt > now }.let { if (it < 0) planned.legs.lastIndex else it }
+    var index = 0
         private set
 
     /** On the vehicle, when the leg is a ride. */
     var isBoarded = false
         private set
 
-    /** Was at the end of the leg. */
-    private var reached = false
-
     /** Past the last leg. */
-    var hasArrived = false
+    var hasArrived = planned.legs.isEmpty()
         private set
 
     val leg: Leg get() = itinerary.legs[index]
@@ -35,47 +46,49 @@ internal class TripProgress(private val planned: Itinerary, now: Double) {
     /** The ride after this leg. */
     val nextRide: Leg? get() = itinerary.legs.drop(index + 1).firstOrNull { it.kind == Leg.Kind.RIDE }
 
+    /** The vehicle to wait for on this leg leaves [at] this time. */
     fun leavesAt(at: Double) {
         departures[index] = at
         itinerary = moved(planned, departures)
     }
 
-    /** [position] is where the rider is on the current leg of [length] meters, counted from where they start on it. */
-    fun update(now: Double, position: Position?, length: Double) {
-        if (hasArrived) return
-        val leg = leg
-        val live = position?.isLive == true
-        val left = if (live) length - position.s else Double.MAX_VALUE
-        if (leg.kind == Leg.Kind.RIDE && !isBoarded) {
-            // A bus taken before its time shows in how far along the line the rider is.
-            isBoarded = now >= leg.departAt || (live && position.s > BOARDED)
-            return
-        }
-        val over = when {
-            // Off the vehicle and away from the stop, or there when the timetable says so.
-            live && leg.kind == Leg.Kind.RIDE -> left <= NEAR && now >= leg.arriveAt
-            live && index < itinerary.legs.lastIndex -> left <= NEAR || now >= (nextRide?.departAt ?: Double.MAX_VALUE)
-            live -> left <= NEAR
-            // Where there is no position (underground), only the clock counts.
-            else -> now >= leg.arriveAt
-        }
-        if (left <= NEAR) reached = true
-        // Nobody follows a trip for this long after it should have ended.
-        if (!over && !(reached && now >= leg.arriveAt) && now < leg.arriveAt + GIVE_UP) return
-        if (index == itinerary.legs.lastIndex) {
-            hasArrived = true
-        } else {
-            index++
+    /** The route of the current ride, for a leg the planner sent without its shape. */
+    fun runsAlong(route: LiveRoute) {
+        ways[index] = Way(route.plane, RoutePath(route.path.between(route.from, route.to)))
+    }
+
+    /** [fix] is where the rider is, or null when that is old, vague or unknown. */
+    fun update(now: Double, fix: LatLon?) {
+        while (!hasArrived) {
+            if (leg.kind == Leg.Kind.RIDE && !isBoarded) {
+                isBoarded = if (fix != null) isOnBoard(ways[index], fix) else now >= leg.departAt
+                if (!isBoarded) return
+            }
+            if (if (leg.kind == Leg.Kind.RIDE) !hasAlighted(now, fix) else !hasWalked(now, fix)) return
+            if (index == planned.legs.lastIndex) hasArrived = true else index++
             isBoarded = false
-            reached = false
         }
     }
 
-    private companion object {
-        /** Meters from the end of a leg that count as there. */
-        const val NEAR = 30.0
-        const val BOARDED = 200.0
-        const val GIVE_UP = 1800.0
+    private fun hasWalked(now: Double, fix: LatLon?): Boolean {
+        if (fix == null) return now >= leg.arriveAt
+        val way = ways[index]
+        if (way.fromEnd(fix) < 30) return true
+        // Already riding: far from the walk and well along the next line.
+        val next = planned.legs.getOrNull(index + 1)
+        return next?.kind == Leg.Kind.RIDE && way.project(fix).distance > 80 && isOnBoard(ways[index + 1], fix)
+    }
+
+    private fun isOnBoard(way: Way, fix: LatLon): Boolean {
+        val hit = way.project(fix)
+        return hit.distance < 70 && hit.s > 120 && way.fromStart(fix) > 100
+    }
+
+    private fun hasAlighted(now: Double, fix: LatLon?): Boolean {
+        if (fix == null) return now >= leg.arriveAt
+        val way = ways[index]
+        val hit = way.project(fix)
+        return (hit.distance < 80 && way.path.length - hit.s < 40) || (hit.distance > 300 && now >= leg.arriveAt)
     }
 }
 

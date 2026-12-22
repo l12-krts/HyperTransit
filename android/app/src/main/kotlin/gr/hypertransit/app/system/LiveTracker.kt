@@ -118,7 +118,7 @@ class LiveTracker(
     }
 
     private fun follow(t: LiveTrip) {
-        val f = TripFollower(t, source, nowSeconds(), ::stopName)
+        val f = TripFollower(t, source, ::stopName)
         currentTrip = f
         trip = t.itinerary
         shown.remove(TRIP_ID)
@@ -185,7 +185,8 @@ class LiveTracker(
     /** Nobody sees a dark screen; a trip still has to notice where the rider is. */
     private fun pause(live: Boolean) = if (!live) 60.0 else if (power.isInteractive) 5.0 else 30.0
 
-    private fun position(live: Boolean) = if (live) location.recent(60.0) else null
+    /** An old or vague position says nothing about where on the trip the rider is. */
+    private fun position(live: Boolean) = if (live) location.recent(45.0)?.takeIf { (location.accuracy ?: 999.0) <= 100 } else null
 
     /** Has the phone's position followed in the background as closely as needed now. */
     private fun listen() = location.keepInBackground(

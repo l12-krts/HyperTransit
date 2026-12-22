@@ -35,8 +35,8 @@ internal object LiveSamples {
         val trackStops: List<List<JsonPrimitive>>,
     )
 
-    private val data = Json { ignoreUnknownKeys = true }
-        .decodeFromString<Data>(LiveSamples::class.java.getResourceAsStream("/live-samples.json")!!.use { it.reader().readText() })
+    private val json = Json { ignoreUnknownKeys = true }
+    private val data = json.decodeFromString<Data>(LiveSamples::class.java.getResourceAsStream("/live-samples.json")!!.use { it.reader().readText() })
 
     private val origin = LatLon(37.9655, 23.7262)
     private val kx = 111_320.0 * cos(origin.lat * PI / 180)
@@ -68,8 +68,8 @@ internal object LiveSamples {
             Leg.Kind.WALK, "walk", from = LegPlace("Home", null, origin.lat, origin.lon), to = on,
             departAt = start, arriveAt = start + 420, shape = shape(data.walk),
             steps = listOf(
-                Leg.Step("depart", "Μακρή", 64.0), Leg.Step("right", "Μητσαίων", 115.0), Leg.Step("left", "Χατζηχρήστου", 243.0),
-                Leg.Step("continue", "Βούρβαχη", 29.0), Leg.Step("left", "Λεωφ. Συγγρού", 73.0),
+                Leg.Step("continue", "Μακρή", 64.0), Leg.Step("continue", "Μητσαίων", 115.0), Leg.Step("continue", "Χατζηχρήστου", 243.0),
+                Leg.Step("continue", "Βούρβαχη", 29.0), Leg.Step("continue", "Λεωφ. Συγγρού", 73.0),
             ),
         )
         val ride = Leg(

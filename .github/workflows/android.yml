@@ -109,7 +109,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [pages, lines, looks, touch]
+        part: [pages, lines, looks, touch, live]
     env:
       CI_EMAIL: ci@hypertransit.test
     steps:

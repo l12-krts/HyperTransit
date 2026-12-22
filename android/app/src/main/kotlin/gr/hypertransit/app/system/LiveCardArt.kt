@@ -127,14 +127,30 @@ internal class LiveCardArt(private val context: Context, private val text: LiveT
                 text(M + 11, y + 15, name, 14f, 700, max = room - 11)
             }
         } else {
-            val column = (right - M + 8) / 3
+            val columns = share(right - M - 10 * (stops.size - 1), stops.map { (label, name, _) -> max(measure(label, 12f, 500) + 11, measure(name, 14f, 700)) })
+            var x = M
             stops.forEachIndexed { i, (label, name, color) ->
-                val x = M + i * column
                 drawCircle(x + 3, 122f, 3f, fill(color))
-                text(x + 11, 126f, label, 12f, 500, DIM, max = column - 19)
-                text(x, 143f, name, 14f, 700, max = column - 8)
+                text(x + 11, 126f, label, 12f, 500, DIM, max = columns[i] - 11)
+                text(x, 143f, name, 14f, 700, max = columns[i])
+                x += columns[i] + 10
             }
         }
+    }
+
+    /** Splits [room] so that what needs less than an even part leaves the rest to the others. */
+    private fun share(room: Float, needs: List<Float>): List<Float> {
+        var left = room
+        val out = needs.toMutableList()
+        needs.withIndex().sortedBy { it.value }.forEachIndexed { done, (i, need) ->
+            val even = left / (needs.size - done)
+            // The biggest gets all that remains.
+            out[i] = if (done == needs.lastIndex) left else min(need, even)
+            left -= out[i]
+        }
+        // Spare room goes between the columns, not after the last one.
+        val spare = out.sum() - needs.sum()
+        return if (spare > 0) needs.map { it + spare / needs.size } else out
     }
 
     private fun Canvas.arrived(c: LiveCard.Arrived) {
