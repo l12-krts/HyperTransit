@@ -151,8 +151,13 @@ if [ -z "${SCREENS:-}" ] && [[ "$part" == all || "$part" == touch ]]; then
   sleep 14
   tap_text Directions
   sleep 10
-  adb shell input swipe 402 1000 402 300 600 # the routes are under the form
-  sleep 4
+  # The routes are under the form. A busy emulator can swallow a swipe.
+  for _ in 1 2 3 4; do
+    adb shell input swipe 402 1000 402 300 600
+    sleep 4
+    adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+    adb exec-out cat /sdcard/ui.xml | grep -q 'text="Leaves' && break
+  done
   snap trip-1-routes
   tap_text Leaves
   sleep 30 # the map of a slow emulator is far behind the rest of the screen
