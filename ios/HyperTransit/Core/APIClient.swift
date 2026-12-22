@@ -110,6 +110,7 @@ private struct AlertsResponse: Decodable, Sendable { let alerts: [ServiceAlert] 
 private struct BikesResponse: Decodable, Sendable { let stations: [BikeStation] }
 private struct PosResponse: Decodable, Sendable { let points: [PointOfService] }
 private struct PlacesResponse: Decodable, Sendable { let places: [Place] }
+private struct StreetsResponse: Decodable, Sendable { let streets: [Street] }
 private struct MeResponse: Decodable, Sendable { let user: User }
 struct SavedPlacesResponse: Decodable, Sendable { let places: [SavedPlace] }
 struct FavoritesResponse: Decodable, Sendable { let favorites: [Favorite] }
@@ -163,6 +164,12 @@ extension APIClient {
         let req = try request("/network")
         let (data, _) = try await session.data(for: req)
         return data
+    }
+
+    /// Street lines in a box, for the walking map in Live Activities.
+    func streets(west: Double, south: Double, east: Double, north: Double) async throws -> [Street] {
+        let box = [west, south, east, north].map { String(format: "%.4f", locale: Locale(identifier: "en_US_POSIX"), $0) }
+        return try await send("/streets", query: ["bbox": box.joined(separator: ",")], as: StreetsResponse.self).streets
     }
 
     func trains() async throws -> VehiclesResponse { try await send("/trains") }

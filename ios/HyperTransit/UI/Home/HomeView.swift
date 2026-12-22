@@ -98,7 +98,7 @@ struct VehicleCard: View {
             Button {
                 if pinned { model.liveActivities.unpin(); Haptics.soft() }
                 else if let line {
-                    model.liveActivities.pin(vehicle, line: line, nextStopName: vehicle.nextStop.flatMap { model.catalog.stop($0)?.displayName(greek: Locale.prefersGreek) })
+                    model.liveActivities.pin(vehicle, line: line)
                     Haptics.success()
                 }
             } label: {

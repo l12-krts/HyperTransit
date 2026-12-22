@@ -1,0 +1,24 @@
+name: iOS logic tests
+
+# The Live Activity geometry and trip steps have no Apple-only imports, so they are checked on
+# Linux in a minute instead of waiting for a Mac.
+on:
+  push:
+    paths: ["ios/Shared/**", "ios/LogicTests/**", ".github/workflows/ios-logic.yml"]
+  workflow_dispatch:
+
+concurrency:
+  group: ios-logic-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    container: swift:6.2
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: swiftc -swift-version 5 ios/Shared/LiveGeometry.swift ios/Shared/TripProgress.swift ios/LogicTests/main.swift -o /tmp/logic
+      - run: /tmp/logic
+      - name: Syntax of everything else
+        run: find ios/HyperTransit ios/Shared ios/Widgets ios/UITests -name '*.swift' -print0 | xargs -0 swiftc -frontend -parse

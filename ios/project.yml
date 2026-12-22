@@ -108,7 +108,30 @@ targets:
           NSExtensionPointIdentifier: com.apple.widgetkit-extension
         NSSupportsLiveActivities: true
 
+  # Only for the "iOS screenshots" workflow; the app's own scheme doesn't build it.
+  LiveActivityShots:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: UITests
+    dependencies:
+      - target: HyperTransit
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: gr.hypertransit.app.shots
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_TARGET_NAME: HyperTransit
+
 schemes:
+  LiveActivityShots:
+    build:
+      targets:
+        HyperTransit: [test]
+        LiveActivityShots: [test]
+    test:
+      config: Debug
+      targets:
+        - LiveActivityShots
   HyperTransit:
     build:
       targets:

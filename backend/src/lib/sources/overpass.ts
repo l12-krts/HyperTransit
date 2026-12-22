@@ -4,6 +4,7 @@
 import { cached } from "../cache";
 import { env } from "../env";
 import { UpstreamError } from "../http";
+import { simplify, streetWidth, type Box, type Street } from "../streets";
 
 export interface OsmElement {
   type: "node" | "way" | "relation";
@@ -22,30 +23,57 @@ const MIRRORS = [
   "https://maps.mail.ru/osm/tools/overpass/api/interpreter",
 ];
 
+async function ask(url: string, query: string, signal: AbortSignal): Promise<OsmElement[]> {
+  const res = await fetch(url, {
+    method: "POST",
+    headers: {
+      "content-type": "application/x-www-form-urlencoded",
+      accept: "application/json",
+      "user-agent": "HyperTransit/0.1 (self-hosted transit app)",
+    },
+    body: `data=${encodeURIComponent(query)}`,
+    signal,
+  });
+  if (!res.ok) throw new UpstreamError(url, res.status);
+  const d = (await res.json()) as { elements: OsmElement[]; remark?: string };
+  // A query that ran out of time still answers 200, with whatever it had found.
+  if (d.remark?.includes("error")) throw new UpstreamError(url, 504);
+  return d.elements;
+}
+
 async function overpass(query: string, timeoutMs = 25_000): Promise<OsmElement[]> {
   let last: UpstreamError | null = null;
   for (const url of [...new Set(MIRRORS)]) {
     try {
-      const res = await fetch(url, {
-        method: "POST",
-        headers: {
-          "content-type": "application/x-www-form-urlencoded",
-          accept: "application/json",
-          "user-agent": "HyperTransit/0.1 (self-hosted transit app)",
-        },
-        body: `data=${encodeURIComponent(query)}`,
-        signal: AbortSignal.timeout(timeoutMs),
-      });
-      if (!res.ok) {
-        last = new UpstreamError(url, res.status);
-        continue;
-      }
-      return ((await res.json()) as { elements: OsmElement[] }).elements;
-    } catch {
-      last = new UpstreamError(url, 504);
+      return await ask(url, query, AbortSignal.timeout(timeoutMs));
+    } catch (e) {
+      last = e instanceof UpstreamError ? e : new UpstreamError(url, 504);
     }
   }
   throw last ?? new UpstreamError(env.overpassUrl, 504);
+}
+
+/** For someone already walking: brings in the next mirror when one is slow or fails, and takes the first answer. */
+async function overpassSoon(query: string, staggerMs = 4_000, timeoutMs = 20_000): Promise<OsmElement[]> {
+  const done = new AbortController();
+  const signal = AbortSignal.any([done.signal, AbortSignal.timeout(timeoutMs)]);
+  let before: Promise<unknown> = Promise.resolve();
+  const tries = [...new Set(MIRRORS)].map((url) => {
+    const mine = before.then(() => {
+      signal.throwIfAborted();
+      return ask(url, query, signal);
+    });
+    const failed = mine.then(() => new Promise(() => {}), () => {});
+    before = before.then(() => Promise.race([failed, new Promise((go) => setTimeout(go, staggerMs))]));
+    return mine;
+  });
+  try {
+    return await Promise.any(tries);
+  } catch {
+    throw new UpstreamError(env.overpassUrl, 504);
+  } finally {
+    done.abort();
+  }
 }
 
 export interface PlaceDetails {
@@ -235,5 +263,24 @@ export async function numberedAddresses(lat: number, lon: number, radius: number
     const at = e.center ?? (e.lat !== undefined && e.lon !== undefined ? { lat: e.lat, lon: e.lon } : null);
     const houseNumber = e.tags?.["addr:housenumber"];
     return at && houseNumber ? [{ street: e.tags?.["addr:street"] ?? null, houseNumber, ...at }] : [];
+  });
+}
+
+/** Every street you could walk along or cross inside a box. */
+export function streetsIn(box: Box): Promise<Street[]> {
+  const [w, s, e, n] = box;
+  return cached(`osm:streets:${box.join(",")}`, 7 * 24 * 3600_000, async () => {
+    const kinds = "motorway|trunk|primary|secondary|tertiary|unclassified|residential|living_street|pedestrian";
+    const ways = await overpassSoon(
+      `[out:json][timeout:15][bbox:${s},${w},${n},${e}];way["highway"~"^(${kinds})(_link)?$"]["area"!="yes"];out tags geom;`,
+    );
+    return ways.flatMap((el) =>
+      el.geometry && el.geometry.length > 1
+        ? [{
+            w: streetWidth(el.tags?.highway ?? ""),
+            p: simplify(el.geometry.map((g) => [+g.lon.toFixed(5), +g.lat.toFixed(5)] as [number, number])),
+          }]
+        : [],
+    );
   });
 }

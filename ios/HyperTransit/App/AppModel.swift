@@ -405,7 +405,37 @@ final class AppModel {
 
 #if DEBUG
 extension AppModel {
+    /// Starts a real activity on real data, placed at the asked moment of the trip.
+    private func startLiveDemo(_ what: String) async {
+        if what.hasPrefix("track") {
+            let id = what == "tracktall" ? "oasa:550" : "oasa:314"
+            guard let line = catalog.line(id),
+                  let found = try? await APIClient.shared.vehicles(line: id).vehicles,
+                  let v = found.first(where: \.isGPS) ?? found.first
+            else { return print("HTLIVE no vehicle on \(id)") }
+            // Near the route, so the map shows you too.
+            let stop = try? await APIClient.shared.line(id).patterns.first.flatMap { p in p.stops[safe: p.stops.count / 2].flatMap { catalog.stop($0) } }
+            liveActivities.demo = (.now, stop.map { CLLocation(latitude: $0.lat + 0.002, longitude: $0.lon + 0.002) })
+            liveActivities.pin(v, line: line)
+            return
+        }
+        var options = PlanOptions()
+        options.modes = [.bus, .trolley]
+        guard let plan = try? await APIClient.shared.plan(from: (37.9755, 23.7348), to: (38.0030, 23.7480), options: options) else { return print("HTLIVE no plan") }
+        let long = plan.itineraries.first { $0.legs.contains { $0.kind == .ride && ($0.stops ?? 0) >= 6 } }
+        guard let trip = long ?? plan.itineraries.first(where: { !$0.rideLegs.isEmpty }) else { return print("HTLIVE no ride") }
+        let kind: Leg.Kind = what == "walk" ? .walk : .ride
+        guard let leg = trip.legs.first(where: { $0.kind == kind }), !leg.coordinates.isEmpty else { return print("HTLIVE no \(what)") }
+        let share = what == "wait" ? 0 : (what == "walk" ? 0.35 : 0.5)
+        let spot = Geo.Polyline(leg.coordinates).point(at: Geo.Polyline(leg.coordinates).length * share)?.0 ?? leg.from.coordinate
+        let now = what == "wait" ? Date.now : leg.departDate.addingTimeInterval(leg.arriveDate.timeIntervalSince(leg.departDate) * share)
+        liveActivities.demo = (now, CLLocation(latitude: spot.latitude, longitude: spot.longitude))
+        liveActivities.startTrip(trip, destination: "Κυψέλη", catalog: catalog)
+        print("HTLIVE started \(what): \(leg.lineLabel ?? "walk"), \(leg.stops ?? 0) stops")
+    }
+
     /// CI screenshots: `-HTScreen <name>` opens a screen right after launch.
+    /// `live:walk`, `live:wait`, `live:ride`, `live:track`, `live:tracktall` start a Live Activity.
     /// Names: home, panel, lines, profile, alerts, plan, line:<id>, station:<id>, stop:<id>; plan:<lat>,<lon>; pin:<lat>,<lon>[,<zoom out to>]; add @collapsed to collapse after,
     /// or @closed to go back to the map after.
     /// `line:<id>~1` opens a line on its second variant.
@@ -449,6 +479,7 @@ extension AppModel {
             let bits = arg.split(separator: "~").map(String.init)
             open(.line(bits.first ?? arg))
             if bits.count > 1, let v = Int(bits[1]) { focusVariant = v }
+        case "live": Task { await startLiveDemo(arg) }
         case "pin":
             let c = arg.split(separator: ",").compactMap { Double($0) }
             guard c.count >= 2 else { break }

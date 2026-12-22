@@ -15,40 +15,90 @@ final class LiveActivityManager {
     private var vehicleTask: Task<Void, Never>?
 
     @ObservationIgnored weak var location: LocationService?
+    #if DEBUG
+    /// CI screenshots: pretend to be somewhere along the trip, at some moment of it.
+    @ObservationIgnored var demo: (now: Date, fix: CLLocation?)?
+    #endif
+
     var mode: LiveActivityMode {
         LiveActivityMode(rawValue: UserDefaults.standard.string(forKey: SettingsKey.liveActivityMode) ?? "") ?? .automatic
     }
 
+    init() {
+        // Activities outlive the app. Nothing updates one from an earlier run any more, so take it down.
+        let trips = Activity<TripActivityAttributes>.activities
+        let vehicles = Activity<VehicleActivityAttributes>.activities
+        guard !trips.isEmpty || !vehicles.isEmpty else { return }
+        Task {
+            for a in trips { await a.end(nil, dismissalPolicy: .immediate) }
+            for a in vehicles { await a.end(nil, dismissalPolicy: .immediate) }
+        }
+    }
+
     var isAvailable: Bool { ActivityAuthorizationInfo().areActivitiesEnabled }
     var pinnedVehicleId: String? { vehicleActivity?.attributes.vehicleId }
+
+    private var now: Date {
+        #if DEBUG
+        if let demo { return demo.now }
+        #endif
+        return .now
+    }
+
+    private var fix: CLLocation? {
+        #if DEBUG
+        if let demo, let c = demo.fix?.coordinate {
+            return CLLocation(coordinate: c, altitude: 0, horizontalAccuracy: 10, verticalAccuracy: 10, timestamp: .now)
+        }
+        #endif
+        return location?.lastFix
+    }
+
+    /// Position moves every few seconds; the network is asked less often.
+    private static let tick: TimeInterval = 5
+    private static let fetchEvery: TimeInterval = 15
+    /// Past this without an update the widget stops trusting its numbers and shows timers.
+    private static let staleAfter: TimeInterval = 120
 
     // MARK: Trip
 
     func startTrip(_ itinerary: Itinerary, destination: String, catalog: Catalog) {
         endTrip()
         guard isAvailable else { return }
-        let state = Self.tripState(itinerary, catalog: catalog, now: .now, live: mode.usesLiveUpdates)
+        let tracker = TripTracker(itinerary, destination: destination, catalog: catalog)
+        var shown = tracker.state(now: now, location: fix, isUpdating: mode.usesLiveUpdates)
         tripActivity = try? Activity.request(
             attributes: TripActivityAttributes(destination: destination),
-            content: .init(state: state, staleDate: itinerary.arriveDate.addingTimeInterval(600)),
+            content: .init(state: shown, staleDate: Date().addingTimeInterval(Self.staleAfter)),
             pushType: nil
         )
         refreshBackgroundMode()
         tripTask = Task { [weak self] in
+            var fetched = Date.distantPast
+            var sent = Date.distantPast
+            var arrivedAt: Date?
             while !Task.isCancelled {
                 guard let self, let activity = self.tripActivity else { return }
-                let now = Date()
-                if now > itinerary.arriveDate.addingTimeInterval(120) {
+                let live = self.mode.usesLiveUpdates
+                if Date().timeIntervalSince(fetched) >= Self.fetchEvery {
+                    fetched = Date()
+                    await tracker.refresh(now: self.now)
+                    guard !Task.isCancelled else { return }
+                }
+                let state = tracker.state(now: self.now, location: self.fix, isUpdating: live)
+                // Unchanged is still worth saying now and then, so it doesn't go stale.
+                if state != shown || Date().timeIntervalSince(sent) > 30 {
+                    let stale = live ? Date().addingTimeInterval(Self.staleAfter) : itinerary.arriveDate.addingTimeInterval(600)
+                    await activity.update(.init(state: state, staleDate: stale))
+                    (shown, sent) = (state, Date())
+                }
+                if state.stage == .arrived { arrivedAt = arrivedAt ?? Date() }
+                let isOver = self.now > itinerary.arriveDate.addingTimeInterval(3600)
+                if isOver || arrivedAt.map({ Date().timeIntervalSince($0) > 60 }) ?? false {
                     self.endTrip()
                     return
                 }
-                let live = self.mode.usesLiveUpdates
-                let s = Self.tripState(itinerary, catalog: catalog, now: now, live: live)
-                await activity.update(.init(state: s, staleDate: itinerary.arriveDate.addingTimeInterval(600)))
-                // Timeline mode only needs a refresh at leg boundaries.
-                let nextBoundary = itinerary.legs.map(\.arriveDate).first { $0 > now } ?? itinerary.arriveDate
-                let sleep = live ? 15 : max(15, nextBoundary.timeIntervalSince(now))
-                try? await Task.sleep(for: .seconds(sleep))
+                try? await Task.sleep(for: .seconds(live ? Self.tick : 30))
             }
         }
     }
@@ -61,64 +111,34 @@ final class LiveActivityManager {
         refreshBackgroundMode()
     }
 
-    static func tripState(_ it: Itinerary, catalog: Catalog, now: Date, live: Bool) -> TripActivityAttributes.ContentState {
-        let greek = Locale.prefersGreek
-        let total = max(1, it.arriveAt - it.departAt)
-        let progress = min(1, max(0, (now.timeIntervalSince1970 - it.departAt) / total))
-        let current = it.legs.first { $0.arriveDate > now } ?? it.legs.last
-        guard let leg = current else {
-            return .init(title: String(localized: "Arrive"), subtitle: nil, symbol: "flag.checkered",
-                         nextEvent: it.arriveDate, arrival: it.arriveDate, progress: 1, isLive: live)
-        }
-        let toName = leg.to.stop.flatMap { catalog.stop($0)?.displayName(greek: greek) } ?? leg.to.name
-        switch leg.kind {
-        case .walk, .bike:
-            let next = it.legs.first { $0.kind == .ride && $0.departDate >= leg.arriveDate }
-            let title = toName.map { String(localized: "Walk to \($0)") } ?? String(localized: "Walk to destination")
-            return .init(
-                title: title,
-                subtitle: next.map { "\($0.lineLabel ?? "") \($0.headsign ?? "")".trimmingCharacters(in: .whitespaces) },
-                lineLabel: next?.lineLabel, lineColorHex: next?.color, lineTextHex: next?.textColor,
-                symbol: leg.kind == .bike ? "bicycle" : "figure.walk",
-                nextEvent: next?.departDate ?? leg.arriveDate, arrival: it.arriveDate,
-                stopsRemaining: nil, progress: progress, isLive: live
-            )
-        case .ride:
-            let boarded = now >= leg.departDate
-            return .init(
-                title: boarded ? (toName.map { String(localized: "Get off at \($0)") } ?? String(localized: "Ride")) : String(localized: "Board \(leg.lineLabel ?? "")"),
-                subtitle: leg.headsign,
-                lineLabel: leg.lineLabel, lineColorHex: leg.color, lineTextHex: leg.textColor,
-                symbol: leg.transitMode?.symbol ?? "bus.fill",
-                nextEvent: boarded ? leg.arriveDate : leg.departDate, arrival: it.arriveDate,
-                stopsRemaining: leg.stops, progress: progress, isLive: live
-            )
-        }
-    }
-
     // MARK: Pinned vehicle
 
-    func pin(_ v: Vehicle, line: Line, nextStopName: String?) {
+    func pin(_ v: Vehicle, line: Line) {
         unpin()
         guard isAvailable else { return }
-        let attrs = VehicleActivityAttributes(
-            vehicleId: v.id, lineId: line.id, lineLabel: line.label, colorHex: line.color,
-            textHex: line.textColor, symbol: line.mode.symbol, headsign: v.headsign ?? line.name
-        )
+        let tracker = VehicleTracker(v, line: line)
+        var shown = tracker.state(now: .now, location: fix)
         vehicleActivity = try? Activity.request(
-            attributes: attrs,
-            content: .init(state: vehicleState(v, nextStopName: nextStopName), staleDate: Date().addingTimeInterval(300)),
+            attributes: VehicleActivityAttributes(
+                vehicleId: v.id, lineId: line.id,
+                line: LiveLine(label: line.label, colorHex: line.color, textHex: line.textColor, symbol: line.mode.symbol),
+                headsign: v.headsign ?? line.name
+            ),
+            content: .init(state: shown, staleDate: Date().addingTimeInterval(300)),
             pushType: nil
         )
         refreshBackgroundMode()
         vehicleTask = Task { [weak self] in
             while !Task.isCancelled {
-                try? await Task.sleep(for: .seconds(self?.mode.usesLiveUpdates == true ? 15 : 60))
                 guard let self, let activity = self.vehicleActivity else { return }
-                guard let r = try? await APIClient.shared.vehicles(line: line.id),
-                      let fresh = r.vehicles.first(where: { $0.id == v.id })
-                else { continue }
-                await activity.update(.init(state: self.vehicleState(fresh, nextStopName: nil), staleDate: Date().addingTimeInterval(300)))
+                await tracker.refresh(location: self.fix)
+                guard !Task.isCancelled else { return }
+                let state = tracker.state(now: .now, location: self.fix)
+                if state != shown {
+                    await activity.update(.init(state: state, staleDate: Date().addingTimeInterval(300)))
+                    shown = state
+                }
+                try? await Task.sleep(for: .seconds(self.mode.usesLiveUpdates ? Self.fetchEvery : 60))
             }
         }
     }
@@ -129,16 +149,6 @@ final class LiveActivityManager {
         if let a = vehicleActivity { Task { await a.end(nil, dismissalPolicy: .immediate) } }
         vehicleActivity = nil
         refreshBackgroundMode()
-    }
-
-    private func vehicleState(_ v: Vehicle, nextStopName: String?) -> VehicleActivityAttributes.ContentState {
-        let distance = location?.coordinate.map { Geo.distance($0, .init(latitude: v.lat, longitude: v.lon)) }
-        let eta: Date? = distance.flatMap { d in
-            guard let s = v.speed, s > 0.5 else { return nil }
-            return Date().addingTimeInterval(d / s)
-        }
-        return .init(nextStop: nextStopName, eta: eta, distanceMeters: distance, delaySec: v.delaySec,
-                     updatedAt: Date(timeIntervalSince1970: v.at), isGPS: v.isGPS)
     }
 
     private func refreshBackgroundMode() {

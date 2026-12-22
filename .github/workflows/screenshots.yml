@@ -12,6 +12,9 @@ on:
       appearance:
         description: "light or dark"
         default: "light"
+      live:
+        description: "Live Activities to open and photograph, space-separated (walk wait ride track tracktall); empty = none"
+        default: ""
       wait:
         description: "Seconds to wait on each screen before the screenshot"
         default: "14"
@@ -123,6 +126,7 @@ jobs:
           xcrun simctl terminate "$UDID" "$BUNDLE_ID" || true
 
       - name: Take screenshots
+        if: inputs.screens != 'none'
         env:
           SCREENS: ${{ inputs.screens }}
           WAIT: ${{ inputs.wait }}
@@ -151,10 +155,32 @@ jobs:
             echo "$screen → $name.jpg ($(wc -c < "shots/$name.jpg") bytes)"
           done
 
+      - name: Photograph the Live Activities
+        if: inputs.live != ''
+        env:
+          TEST_RUNNER_DEMO_TOKEN: ${{ env.DEMO_TOKEN }}
+          TEST_RUNNER_LIVE: ${{ inputs.live }}
+          TEST_RUNNER_SHOTS_DIR: ${{ github.workspace }}/shots
+        run: |
+          mkdir -p shots
+          cd ios
+          set -o pipefail
+          xcodebuild test \
+            -project HyperTransit.xcodeproj -scheme LiveActivityShots \
+            -destination "platform=iOS Simulator,id=$UDID" -parallel-testing-enabled NO \
+            -derivedDataPath build ARCHS=arm64 ONLY_ACTIVE_ARCH=NO \
+            CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= \
+            | tee live.log | xcbeautify || (tail -80 live.log; exit 1)
+          cd ..
+          for f in shots/live-*.png; do
+            sips -Z 720 -s format jpeg -s formatOptions 55 "$f" --out "${f%.png}.jpg" >/dev/null
+          done
+
       - name: Print screenshots (base64 JPEG)
         run: |
           echo "Decode locally: scripts/ci-screenshots.sh ${{ github.run_id }}"
           for f in shots/*.jpg; do
+            [ -e "$f" ] || continue
             echo "::group::$(basename "$f")"
             echo "=====BEGIN $(basename "$f")====="
             base64 -i "$f" -b 1000

@@ -253,6 +253,12 @@ struct Place: Codable, Identifiable, Hashable, Sendable {
     var coordinate: CLLocationCoordinate2D { .init(latitude: lat, longitude: lon) }
 }
 
+/// A street line: `w` 1...3 by importance, `p` as [lon, lat].
+struct Street: Decodable, Sendable {
+    let w: Int
+    let p: [[Double]]
+}
+
 /// The closest address to a point on the map.
 struct NearestAddress: Codable, Sendable {
     /// "Τοσίτσα 1", or just the street when nothing nearby has a number.

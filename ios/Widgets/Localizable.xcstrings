@@ -2,22 +2,282 @@
   "sourceLanguage": "en",
   "version": "1.0",
   "strings": {
-    "Live GPS": {
+    "%@ leaves at": {
       "localizations": {
         "el": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ζωντανό GPS"
+            "value": "Το %@ φεύγει"
           }
         }
       }
     },
-    "Scheduled": {
+    "%lld min": {
       "localizations": {
         "el": {
           "stringUnit": {
             "state": "translated",
-            "value": "Προγραμματισμένο"
+            "value": "%lld λ."
+          }
+        }
+      }
+    },
+    "%lld stops": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld stop"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld stops"
+                }
+              }
+            }
+          }
+        },
+        "el": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld στάση"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld στάσεις"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld stops away": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld stop away"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld stops away"
+                }
+              }
+            }
+          }
+        },
+        "el": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld στάση μακριά"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld στάσεις μακριά"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Almost there": {
+      "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Σχεδόν έφτασες"
+          }
+        }
+      }
+    },
+    "Arrived": {
+      "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Έφτασες"
+          }
+        }
+      }
+    },
+    "Arrives in": {
+      "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Έρχεται σε"
+          }
+        }
+      }
+    },
+    "Arriving": {
+      "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Έρχεται"
+          }
+        }
+      }
+    },
+    "At your stop": {
+      "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Στη στάση σου"
+          }
+        }
+      }
+    },
+    "End of line": {
+      "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Τέρμα"
+          }
+        }
+      }
+    },
+    "From you": {
+      "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Από εσένα"
+          }
+        }
+      }
+    },
+    "Get off": {
+      "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Κατέβα"
+          }
+        }
+      }
+    },
+    "Get off in": {
+      "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Κατέβα σε"
+          }
+        }
+      }
+    },
+    "Last stop": {
+      "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Προηγούμενη"
+          }
+        }
+      }
+    },
+    "Live": {
+      "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ζωντανά"
+          }
+        }
+      }
+    },
+    "Near you": {
+      "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Κοντά σου"
+          }
+        }
+      }
+    },
+    "Near you, %lld min": {
+      "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Κοντά σου, %lld λ."
+          }
+        }
+      }
+    },
+    "Near you, passed": {
+      "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Κοντά σου, πέρασε"
+          }
+        }
+      }
+    },
+    "Next": {
+      "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Επόμενη"
+          }
+        }
+      }
+    },
+    "Next stop": {
+      "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Επόμενη"
+          }
+        }
+      }
+    },
+    "Now": {
+      "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Τώρα"
+          }
+        }
+      }
+    },
+    "Off at": {
+      "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Κατεβαίνεις"
           }
         }
       }
@@ -28,6 +288,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Δρομολόγιο"
+          }
+        }
+      }
+    },
+    "You arrive": {
+      "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Φτάνεις"
+          }
+        }
+      }
+    },
+    "You have arrived": {
+      "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Έφτασες"
           }
         }
       }

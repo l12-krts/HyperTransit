@@ -7,6 +7,8 @@ final class LocationService: NSObject, CLLocationManagerDelegate {
     private(set) var location: CLLocation?
     private(set) var heading: CLLocationDirection?
     private(set) var authorization: CLAuthorizationStatus = .notDetermined
+    /// The newest reading, even when you haven't moved; `location` only changes when you do.
+    @ObservationIgnored private(set) var lastFix: CLLocation?
 
     private let manager = CLLocationManager()
 
@@ -35,11 +37,17 @@ final class LocationService: NSObject, CLLocationManagerDelegate {
         manager.showsBackgroundLocationIndicator = on
         manager.pausesLocationUpdatesAutomatically = !on
         manager.desiredAccuracy = on ? kCLLocationAccuracyNearestTenMeters : kCLLocationAccuracyBest
+        // Readings keep coming while you stand still, which tells "waiting at the stop" from "underground".
+        manager.distanceFilter = on ? kCLDistanceFilterNone : 10
     }
 
     nonisolated func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
         guard let last = locations.last else { return }
-        Task { @MainActor in self.location = last }
+        Task { @MainActor in
+            self.lastFix = last
+            if let old = self.location, old.distance(from: last) < 5, abs(old.horizontalAccuracy - last.horizontalAccuracy) < 20 { return }
+            self.location = last
+        }
     }
 
     nonisolated func locationManager(_ manager: CLLocationManager, didUpdateHeading newHeading: CLHeading) {
