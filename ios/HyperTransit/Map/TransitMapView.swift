@@ -24,6 +24,8 @@ struct TransitMapView: View {
     /// Rail station markers by every member stop id (a cluster covers a metro + Proastiakos pair).
     @State private var stationsByMember: [String: StationMarker] = [:]
     @State private var lightTick = Date()
+    @State private var inertia = CameraInertia()
+    @State private var mapHeight: CGFloat = 800
 
     private let emptyFC = FeatureCollection(features: [])
 
@@ -34,6 +36,7 @@ struct TransitMapView: View {
                     .showsAccuracyRing(true)
 
                 MapImages.vehicleArrow
+                MapImages.routeArrow
                 MapImages.bike
 
                 // Drawing order, bottom to top: lines, then everything that sits on them, so a
@@ -63,7 +66,8 @@ struct TransitMapView: View {
                         DroppedPinMarker().id("\(pin.latitude),\(pin.longitude)")
                     }
                     .allowOverlap(true)
-                    .variableAnchors([ViewAnnotationAnchorConfig(anchor: .bottom)])
+                    // The marker's tip is at the center of its frame.
+                    .variableAnchors([ViewAnnotationAnchorConfig(anchor: .center)])
                 }
             }
             .mapStyle(.standard(
@@ -91,24 +95,32 @@ struct TransitMapView: View {
             .onLayerTapGesture("focus-stops") { feature, _ in tapStop(feature) }
             .onLayerTapGesture("vehicle-body") { feature, _ in tapVehicle(feature) }
             .onLayerTapGesture("bike-stations") { _, _ in Haptics.tap(); return true }
-            .onMapLongPressGesture { ctx in dropPin(ctx.coordinate) }
+            .onMapLongPressGesture { ctx in dropPin(ctx, map: proxy.map) }
+            .gestureHandlers(MapGestureHandlers(onBegin: { _ in inertia.attach(to: proxy.map) }))
             .onMapTapGesture { _ in
                 if selectedVehicle != nil { withAnimation(.snappy) { selectedVehicle = nil } }
             }
             .onStyleLoaded { _ in
                 if let map = proxy.map { MapIcons.register(in: map) }
+                inertia.attach(to: proxy.map)
             }
             .ignoresSafeArea()
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { mapHeight = $0 }
             .onChange(of: model.vehicles.frame) { _, _ in
                 proxy.map?.updateGeoJSONSource(withId: "vehicles", geoJSON: .featureCollection(vehicleFeatures()))
             }
+            .onChange(of: model.vehicles.source) { _, _ in
+                // The card's vehicle belongs to the page that was just left.
+                if selectedVehicle != nil { withAnimation(.snappy) { selectedVehicle = nil } }
+            }
             .onChange(of: model.cameraRequest) { _, req in
                 guard let req else { return }
+                inertia.stop()
                 withViewportAnimation(.fly(duration: 1.1)) {
                     viewport = .camera(center: req.center, zoom: req.zoom, bearing: 0, pitch: 45)
                 }
             }
-            .onChange(of: model.focusLine?.line.id) { _, _ in fitFocusLine() }
+            .onChange(of: model.focusRoute?.id) { _, _ in fitFocusLine() }
             .onChange(of: model.recenterToken) { _, _ in recenter() }
             .onChange(of: model.focusItinerary) { _, _ in fitItinerary() }
         }
@@ -169,6 +181,7 @@ struct TransitMapView: View {
             .filter(Exp(.neq) { Exp(.get) { "id" }; model.focusLine?.line.id ?? "" })
             .lineColor(.white)
             .lineWidth(Exp(.interpolate) { Exp(.linear); Exp(.zoom); 10; 2.5; 14; 6; 17; 11 })
+            .lineOffset(Self.laneOffset)
             .lineOpacity(Exp(.interpolate) { Exp(.linear); Exp(.zoom); 10; 0.5; 13; 0.9 })
             .lineCap(.round)
             .lineJoin(.round)
@@ -177,10 +190,20 @@ struct TransitMapView: View {
             .filter(Exp(.neq) { Exp(.get) { "id" }; model.focusLine?.line.id ?? "" })
             .lineColor(Exp(.get) { "color" })
             .lineWidth(Exp(.interpolate) { Exp(.linear); Exp(.zoom); 10; 1.2; 14; 3.5; 17; 7 })
+            .lineOffset(Self.laneOffset)
             .lineOpacity(focusDims ? 0.35 : 1)
             .lineCap(.round)
             .lineJoin(.round)
             .lineEmissiveStrength(0.9)
+    }
+
+    /// Lines on shared track run side by side: the backend gives each piece its lane (`offset`, in
+    /// line widths), and this spaces the lanes a little wider than the lines at every zoom.
+    private static var laneOffset: Exp {
+        func lane(_ width: Double) -> Exp {
+            Exp(.product) { Exp(.coalesce) { Exp(.get) { "offset" }; 0 }; width }
+        }
+        return Exp(.interpolate) { Exp(.linear); Exp(.zoom); 10; lane(1.5); 14; lane(4.3); 17; lane(8.4) }
     }
 
     @MapStyleContentBuilder private var stationLayers: some MapStyleContent {
@@ -225,18 +248,43 @@ struct TransitMapView: View {
     @MapStyleContentBuilder private var focusLineLayers: some MapStyleContent {
         GeoJSONSource(id: "focus-line").data(.featureCollection(focusLineFeatures))
         GeoJSONSource(id: "focus-stops").data(.featureCollection(focusStopFeatures))
+        // A route that comes back along its own street keeps to the right of travel, so the two
+        // passes sit side by side like the real buses do. Others stay on the center line.
+        let k = model.focusRoute?.retraces == true ? 1.0 : 0.0
 
         LineLayer(id: "focus-casing", source: "focus-line")
             .slot(.top)
             .lineColor(.white)
-            .lineWidth(Exp(.interpolate) { Exp(.linear); Exp(.zoom); 10; 5; 16; 12 })
+            .lineWidth(Exp(.interpolate) { Exp(.linear); Exp(.zoom); 10; 5.5; 16; 11.5 })
+            .lineOffset(Exp(.interpolate) { Exp(.linear); Exp(.zoom); 11; 0; 13; 3.2 * k; 16; 5.5 * k })
             .lineCap(.round).lineJoin(.round)
         LineLayer(id: "focus-line", source: "focus-line")
             .slot(.top)
             .lineColor(Exp(.get) { "color" })
-            .lineWidth(Exp(.interpolate) { Exp(.linear); Exp(.zoom); 10; 3; 16; 8 })
+            .lineWidth(Exp(.interpolate) { Exp(.linear); Exp(.zoom); 10; 3.5; 16; 8 })
+            .lineOffset(Exp(.interpolate) { Exp(.linear); Exp(.zoom); 11; 0; 13; 3.2 * k; 16; 5.5 * k })
             .lineCap(.round).lineJoin(.round)
             .lineEmissiveStrength(1)
+        // Which way it runs.
+        SymbolLayer(id: "focus-arrows", source: "focus-line")
+            .slot(.top)
+            .minZoom(12.5)
+            .symbolPlacement(.line)
+            .symbolSpacing(64)
+            .iconImage("route-arrow")
+            .iconSize(Exp(.interpolate) { Exp(.linear); Exp(.zoom); 12.5; 0.65; 16; 1 })
+            // Icon offsets scale with the icon, so these are the line's offsets over its size.
+            .iconOffset(Exp(.interpolate) {
+                Exp(.linear); Exp(.zoom)
+                12.5; Exp(.literal) { [0.0, 2.4 * k / 0.65] }
+                16; Exp(.literal) { [0.0, 5.5 * k] }
+            })
+            .iconRotationAlignment(.map)
+            .iconPitchAlignment(.map)
+            .iconKeepUpright(false)
+            .iconAllowOverlap(true)
+            .iconIgnorePlacement(true)
+            .iconEmissiveStrength(1)
     }
 
     @MapStyleContentBuilder private var focusStopLayers: some MapStyleContent {
@@ -248,6 +296,26 @@ struct TransitMapView: View {
             .circleStrokeColor(Exp(.get) { "color" })
             .circleStrokeWidth(2)
             .circleEmissiveStrength(1)
+        // Where it starts and ends, readable from the whole-route view.
+        CircleLayer(id: "focus-terminals", source: "focus-stops")
+            .slot(.top)
+            .filter(Exp(.eq) { Exp(.get) { "terminal" }; true })
+            .circleColor(.white)
+            .circleRadius(Exp(.interpolate) { Exp(.linear); Exp(.zoom); 10; 4.5; 16; 7.5 })
+            .circleStrokeColor(Exp(.get) { "color" })
+            .circleStrokeWidth(3)
+            .circleEmissiveStrength(1)
+        SymbolLayer(id: "focus-terminal-labels", source: "focus-stops")
+            .slot(.top)
+            .filter(Exp(.eq) { Exp(.get) { "terminal" }; true })
+            .textField(Exp(.get) { "name" })
+            .textSize(13)
+            .textColor(colorScheme == .dark ? .white : UIColor(white: 0.1, alpha: 1))
+            .textHaloColor(colorScheme == .dark ? UIColor(white: 0, alpha: 0.8) : .white)
+            .textHaloWidth(1.8)
+            .textOffset(x: 0, y: 1.0)
+            .textAnchor(.top)
+            .textEmissiveStrength(1)
     }
 
     @MapStyleContentBuilder private var itineraryLayers: some MapStyleContent {
@@ -332,26 +400,27 @@ struct TransitMapView: View {
 
     // MARK: Feature builders
 
-    /// The focused line in the direction picked on its page: one shape, so variants and the
-    /// opposite direction no longer pile up as several offset lines.
-    private var focusPattern: Pattern? {
-        guard let d = model.focusLine else { return nil }
-        let main = d.mainPatterns
-        return main[safe: model.focusDirection] ?? main.first
-    }
-
+    /// The focused line in the variant and direction picked on its page: one shape, so 314, 314Β
+    /// and 314Γ (or the two directions) never pile up on each other.
     private var focusLineFeatures: FeatureCollection {
-        guard let d = model.focusLine, let p = focusPattern, p.coordinates.count > 1 else { return emptyFC }
-        var f = Feature(geometry: .lineString(LineString(p.coordinates)))
+        guard let d = model.focusLine, let route = model.focusRoute, route.coordinates.count > 1 else { return emptyFC }
+        var f = Feature(geometry: .lineString(LineString(route.coordinates)))
         f.properties = ["color": .string(d.line.color)]
         return FeatureCollection(features: [f])
     }
 
     private var focusStopFeatures: FeatureCollection {
-        guard let d = model.focusLine, let p = focusPattern else { return emptyFC }
+        guard let d = model.focusLine, let p = model.focusRoute?.pattern else { return emptyFC }
+        let greek = Locale.prefersGreek
         return FeatureCollection(features: p.stops.compactMap { d.stops[$0] }.map { s in
             var f = Feature(geometry: .point(Point(s.coordinate)))
-            f.properties = ["id": .string(s.id), "color": .string(d.line.color)]
+            f.properties = [
+                "id": .string(s.id),
+                "color": .string(d.line.color),
+                "name": .string(s.displayName(greek: greek)),
+                // Rail stations have their own icon and label on the map already.
+                "terminal": .boolean(!s.isStation && (s.id == p.stops.first || s.id == p.stops.last)),
+            ]
             return f
         })
     }
@@ -385,7 +454,7 @@ struct TransitMapView: View {
 
     private func vehicleFeatures() -> FeatureCollection {
         let lines = model.catalog.linesById
-        return FeatureCollection(features: model.vehicles.rendered.map { r in
+        return FeatureCollection(features: model.vehicles.rendered.filter { model.isShown($0.vehicle) }.map { r in
             let line = lines[r.vehicle.line]
             var f = Feature(geometry: .point(Point(r.coordinate)))
             f.identifier = .string(r.id)
@@ -469,7 +538,8 @@ struct TransitMapView: View {
     // MARK: Camera
 
     private func fitFocusLine() {
-        guard let coords = focusPattern?.coordinates, coords.count > 1 else { return }
+        guard let coords = model.focusRoute?.coordinates, coords.count > 1 else { return }
+        inertia.stop()
         withViewportAnimation(.fly(duration: 1.0)) {
             viewport = .overview(geometry: MultiPoint(coords), geometryPadding: EdgeInsets(top: 120, leading: 40, bottom: 380, trailing: 40))
         }
@@ -479,12 +549,14 @@ struct TransitMapView: View {
         guard let it = model.focusItinerary else { return }
         let coords = it.legs.flatMap { $0.coordinates.isEmpty ? [$0.from.coordinate, $0.to.coordinate] : $0.coordinates }
         guard coords.count > 1 else { return }
+        inertia.stop()
         withViewportAnimation(.fly(duration: 1.0)) {
             viewport = .overview(geometry: MultiPoint(coords), geometryPadding: EdgeInsets(top: 120, leading: 40, bottom: 420, trailing: 40))
         }
     }
 
     private func recenter() {
+        inertia.stop()
         withViewportAnimation(.default(maxDuration: 1)) {
             viewport = .followPuck(zoom: 15.5, bearing: .constant(0), pitch: 50)
         }
@@ -507,9 +579,21 @@ struct TransitMapView: View {
         return true
     }
 
-    private func dropPin(_ c: CLLocationCoordinate2D) {
+    private func dropPin(_ ctx: InteractionContext, map: MapboxMap?) {
+        // A tilted map shows sky at the top; there is no ground under it to pin.
+        guard ctx.isOnSurface else { return }
         Haptics.rigid()
-        model.dropPin(at: c)
+        inertia.stop()
+        model.dropPin(at: ctx.coordinate)
+        // The pin's page covers the lower part of the map: slide a pin dropped there up into view.
+        let lowest = mapHeight * 0.48
+        guard let map, ctx.point.y > lowest else { return }
+        let camera = map.cameraState
+        let middle = map.point(for: camera.center)
+        let center = map.coordinate(for: CGPoint(x: middle.x, y: middle.y + ctx.point.y - mapHeight * 0.36))
+        withViewportAnimation(.easeOut(duration: 0.45)) {
+            viewport = .camera(center: center, zoom: camera.zoom, bearing: camera.bearing, pitch: camera.pitch)
+        }
     }
 }
 

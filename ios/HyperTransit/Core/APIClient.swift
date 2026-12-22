@@ -165,6 +165,10 @@ extension APIClient {
         try await send("/search/places", query: ["q": q, "lang": greek ? "el" : "en"], as: PlacesResponse.self).places
     }
 
+    func nearestAddress(lat: Double, lon: Double, greek: Bool) async throws -> NearestAddress {
+        try await send("/search/reverse", query: ["lat": String(format: "%.5f", lat), "lon": String(format: "%.5f", lon), "lang": greek ? "el" : "en"])
+    }
+
     func placeDetails(osmType: String, osmId: Int) async throws -> PlaceDetails {
         try await send("/places/\(osmType):\(osmId)")
     }

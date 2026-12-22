@@ -31,6 +31,34 @@ enum Geo {
         return (a + d * t + 360).truncatingRemainder(dividingBy: 360)
     }
 
+    /// True when a route runs back along its own street for a good part of the way, so drawing it
+    /// on the center line would paint both passes on top of each other.
+    static func retraces(_ line: [CLLocationCoordinate2D]) -> Bool {
+        guard line.count > 2, let origin = line.first else { return false }
+        let ky = 111_320.0, kx = ky * cos(origin.latitude * .pi / 180)
+        let pts = line.map { SIMD2(($0.longitude - origin.longitude) * kx, ($0.latitude - origin.latitude) * ky) }
+        func length(_ v: SIMD2<Double>) -> Double { (v * v).sum().squareRoot() }
+        var total = 0.0
+        for i in 1..<pts.count { total += length(pts[i] - pts[i - 1]) }
+        // Even samples, at most ~600 of them however long the line is.
+        let step = max(40, total / 600)
+        var samples: [(p: SIMD2<Double>, at: Double)] = []
+        var walked = 0.0, next = 0.0
+        for i in 1..<pts.count {
+            let seg = length(pts[i] - pts[i - 1])
+            while seg > 0, next <= walked + seg {
+                samples.append((pts[i - 1] + (pts[i] - pts[i - 1]) * ((next - walked) / seg), next))
+                next += step
+            }
+            walked += seg
+        }
+        guard samples.count > 8 else { return false }
+        let near = max(25, step * 0.6)
+        var doubled = 0
+        for a in samples where samples.contains(where: { abs($0.at - a.at) > 250 && length($0.p - a.p) < near }) { doubled += 1 }
+        return Double(doubled) > 0.08 * Double(samples.count)
+    }
+
     /// A polyline with cumulative distances, for "advance N metres along the route".
     struct Polyline: Sendable {
         let points: [CLLocationCoordinate2D]

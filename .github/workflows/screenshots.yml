@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       screens:
-        description: "Screens, space-separated (signin home panel lines profile alerts plan line:<id> station:<id> stop:<id>)"
+        description: "Screens, space-separated (signin home panel lines profile alerts plan line:<id> station:<id> stop:<id> pin:<lat>,<lon>; line:<id>~1 = second variant; add @collapsed or @closed)"
         default: "signin home panel lines line:oasa:040 station:stasy:συνταγμα-metro profile line:stasy:M1@collapsed"
       appearance:
         description: "light or dark"
@@ -15,14 +15,17 @@ on:
       wait:
         description: "Seconds to wait on each screen before the screenshot"
         default: "14"
+      runner:
+        description: "macOS image (macos-15 also has Xcode 26, for when macos-26 is out of machines)"
+        default: "macos-26"
 
 concurrency:
-  group: screenshots
+  group: screenshots-${{ inputs.runner }}
   cancel-in-progress: true
 
 jobs:
   screenshots:
-    runs-on: macos-26
+    runs-on: ${{ inputs.runner }}
     timeout-minutes: 60
     env:
       BUNDLE_ID: gr.hypertransit.app
@@ -128,7 +131,7 @@ jobs:
           n=0
           for screen in $SCREENS; do
             n=$((n+1))
-            name="$(printf '%02d' $n)-$(echo "$screen" | tr ':/' '__' | LC_ALL=C tr -cd 'A-Za-z0-9_.-')"
+            name="$(printf '%02d' $n)-$(echo "$screen" | tr ':/,~' '____' | LC_ALL=C tr -cd 'A-Za-z0-9_.-')"
             xcrun simctl terminate "$UDID" "$BUNDLE_ID" 2>/dev/null || true
             if [ "$screen" = signin ]; then
               xcrun simctl launch "$UDID" "$BUNDLE_ID" -HTBackendURL http://127.0.0.1:3000 >/dev/null
@@ -136,7 +139,13 @@ jobs:
               xcrun simctl launch "$UDID" "$BUNDLE_ID" -HTBackendURL http://127.0.0.1:3000 \
                 -HTDemoToken "$DEMO_TOKEN" -HTScreen "$screen" >/dev/null
             fi
+            # Pin drops and closing a line play out over time: record them too (in the artifact only).
+            rec=""
+            case "$screen" in pin:*|*@closed)
+              xcrun simctl io "$UDID" recordVideo --codec h264 --force "shots/$name.mp4" >/dev/null 2>&1 & rec=$! ;;
+            esac
             sleep "$WAIT"
+            if [ -n "$rec" ]; then kill -INT "$rec"; wait "$rec" || true; fi
             xcrun simctl io "$UDID" screenshot "shots/$name.png" >/dev/null
             sips -Z 720 -s format jpeg -s formatOptions 55 "shots/$name.png" --out "shots/$name.jpg" >/dev/null
             echo "$screen → $name.jpg ($(wc -c < "shots/$name.jpg") bytes)"

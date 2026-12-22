@@ -194,12 +194,22 @@ struct LineDetailView: View {
                 }
             }
             if let detail {
-                let patterns = detail.mainPatterns
+                let variants = detail.allVariants
+                let variant = variants[safe: model.focusVariant] ?? variants[0]
+                let patterns = detail.patterns(of: variant)
+                if variants.count > 1 {
+                    // Also picks which variant the map draws.
+                    VariantPicker(detail: detail, variants: variants, selection: $model.focusVariant)
+                        .listRowInsets(.init(top: 4, leading: 0, bottom: 4, trailing: 0))
+                        .listRowBackground(Color.clear)
+                        .listRowSeparator(.hidden)
+                }
                 if patterns.count > 1 {
                     // Also picks which direction the map draws.
                     Picker("Direction", selection: $model.focusDirection) {
                         ForEach(Array(patterns.enumerated()), id: \.offset) { i, p in
-                            Text(p.headsign).lineLimit(1).tag(i)
+                            // The full route name never fits here; where it's going does.
+                            Text("→ \(detail.stopName(p.stops.last) ?? p.headsign)").lineLimit(1).tag(i)
                         }
                     }
                     .pickerStyle(.segmented)
@@ -228,7 +238,7 @@ struct LineDetailView: View {
         }
         .listStyle(.insetGrouped)
         .scrollContentBackground(.hidden)
-        .sheetHeader(line?.label ?? "") {
+        .sheetHeader(shownLabel) {
             GlassIconButton(symbol: model.isFavorite(.line, lineId) ? "star.fill" : "star", label: "Favorite", size: 44) {
                 model.toggleFavorite(.line, lineId)
             }
@@ -239,8 +249,15 @@ struct LineDetailView: View {
         }
     }
 
+    /// The variant on the map ("314Β"), so the collapsed title bar says which one is drawn.
+    private var shownLabel: String {
+        let variants = detail?.allVariants ?? []
+        let i = model.focusVariant
+        return variants.indices.contains(i) ? variants[i].label : (line?.label ?? "")
+    }
+
     private func liveRow(_ line: Line) -> some View {
-        let count = model.vehicles.vehicles.count
+        let count = model.vehicles.vehicles.filter(model.isShown).count
         let gps = model.vehicles.vehicles.first?.isGPS ?? !(line.mode == .metro || line.mode == .tram)
         return HStack(spacing: 8) {
             VehicleKindDot(isGPS: gps, color: line.tint)
@@ -257,7 +274,65 @@ struct LineDetailView: View {
     }
 
     private func vehicleNear(_ stop: Stop) -> Bool {
-        model.vehicles.vehicles.contains { Geo.distance(.init(latitude: $0.lat, longitude: $0.lon), stop.coordinate) < 120 }
+        model.vehicles.vehicles.contains { model.isShown($0) && Geo.distance(.init(latitude: $0.lat, longitude: $0.lon), stop.coordinate) < 120 }
+    }
+}
+
+/// The routes filed under one line number (314, 314Β, 314Γ, "via Panorama"…), one chip each.
+struct VariantPicker: View {
+    let detail: LineDetail
+    let variants: [LineVariant]
+    @Binding var selection: Int
+
+    var body: some View {
+        ScrollViewReader { scroll in
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 8) {
+                    ForEach(Array(variants.enumerated()), id: \.element.id) { i, v in
+                        chip(v, selected: i == selection) {
+                            withAnimation(.snappy) {
+                                selection = i
+                                scroll.scrollTo(v.id, anchor: .center)
+                            }
+                        }
+                    }
+                }
+                .padding(.horizontal, 16)
+            }
+        }
+        .sensoryFeedback(.selection, trigger: selection)
+    }
+
+    private func chip(_ v: LineVariant, selected: Bool, action: @escaping () -> Void) -> some View {
+        let color = detail.line.tint
+        return Button(action: action) {
+            HStack(spacing: 8) {
+                LineBadge(label: v.label, color: color, text: detail.line.foreground, compact: true)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(destination(v)).font(.subheadline.weight(.semibold)).lineLimit(1)
+                    if let note = v.note {
+                        Text(note).font(.caption2).foregroundStyle(.secondary).lineLimit(1)
+                    }
+                }
+            }
+            .frame(maxWidth: 230)
+            .fixedSize(horizontal: true, vertical: false)
+            .padding(.horizontal, 12)
+            .frame(height: 48)
+            .background(selected ? color.opacity(0.16) : Color.primary.opacity(0.06), in: .rect(cornerRadius: 16, style: .continuous))
+            .overlay {
+                RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(selected ? color : .clear, lineWidth: 2)
+            }
+            .contentShape(.rect(cornerRadius: 16, style: .continuous))
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(selected ? .isSelected : [])
+    }
+
+    /// The far end of the route; a round trip shows its own name.
+    private func destination(_ v: LineVariant) -> String {
+        guard let p = detail.patterns(of: v).first else { return v.title }
+        return p.stops.first == p.stops.last ? v.title : (detail.stopName(p.stops.last) ?? v.title)
     }
 }
 

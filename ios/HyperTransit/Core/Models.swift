@@ -100,14 +100,56 @@ struct Stop: Codable, Identifiable, Hashable, Sendable {
     var isStation: Bool { modes.contains(where: \.isRail) }
 }
 
+/// One real route of a line. OASA files the 314 (Rafina), 314Β (Neos Voutzas) and 314Γ (Nea
+/// Makri) under one number, each with a "via Panorama" version; every one of those is a variant.
+struct LineVariant: Codable, Identifiable, Hashable, Sendable {
+    let id: String
+    /// The line number with its letter: "314Β".
+    let label: String
+    let title: String
+    /// What sets the run apart: "ΜΕΣΩ ΠΑΝΟΡΑΜΑΤΟΣ", "22:00-06:00".
+    let note: String?
+    /// Market-day, school or temporary routing.
+    let occasional: Bool
+    /// Pattern ids, one per direction.
+    let patterns: [String]
+}
+
 struct LineDetail: Codable, Sendable {
     let line: Line
     let patterns: [Pattern]
+    let variants: [LineVariant]?
     let stops: [String: Stop]
 
+    /// Every variant, the everyday route first. An older backend sends none: then the longest
+    /// pattern of each direction stands in for the whole line.
+    var allVariants: [LineVariant] {
+        if let variants, !variants.isEmpty { return variants }
+        return [LineVariant(id: "main", label: line.label, title: line.name, note: nil, occasional: false, patterns: mainPatterns.map(\.id))]
+    }
+
+    /// A variant's patterns, one per direction.
+    func patterns(of v: LineVariant) -> [Pattern] {
+        v.patterns.compactMap { id in patterns.first { $0.id == id } }
+    }
+
+    /// Patterns that run along a variant: its own, and short turns that stay on its stops. Vehicles
+    /// on any other pattern would float next to the drawn line.
+    func patternIds(along v: LineVariant) -> Set<String> {
+        let own = Set(patterns(of: v).flatMap(\.stops))
+        let along = patterns.filter { p in
+            v.patterns.contains(p.id) || Double(p.stops.filter(own.contains).count) >= 0.9 * Double(max(p.stops.count, 1))
+        }
+        return Set(along.map(\.id))
+    }
+
+    func stopName(_ id: String?) -> String? {
+        id.flatMap { stops[$0] }?.displayName(greek: Locale.prefersGreek)
+    }
+
     /// The longest pattern of each direction (0, then 1): the line as riders know it, without
-    /// short-turn variants. The direction picker and the map both use these.
-    var mainPatterns: [Pattern] {
+    /// short-turn variants.
+    private var mainPatterns: [Pattern] {
         let byDir = Dictionary(grouping: patterns, by: \.direction)
         return byDir.keys.sorted().compactMap { byDir[$0]?.max { $0.stops.count < $1.stops.count } }
     }
@@ -123,6 +165,8 @@ struct Vehicle: Codable, Identifiable, Hashable, Sendable {
     let mode: Mode
     let label: String?
     let headsign: String?
+    /// The pattern it is running, when the source says (OASA buses).
+    let pattern: String?
     let lat: Double
     let lon: Double
     let bearing: Double?
@@ -207,6 +251,14 @@ struct Place: Codable, Identifiable, Hashable, Sendable {
     let osmId: Int
 
     var coordinate: CLLocationCoordinate2D { .init(latitude: lat, longitude: lon) }
+}
+
+/// The closest address to a point on the map.
+struct NearestAddress: Codable, Sendable {
+    /// "Τοσίτσα 1", or just the street when nothing nearby has a number.
+    let street: String?
+    let houseNumber: String?
+    let area: String?
 }
 
 struct PlaceDetails: Codable, Sendable {

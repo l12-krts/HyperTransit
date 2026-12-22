@@ -27,8 +27,22 @@ struct SelectedStopMarker: View {
         return CGSize(width: ceil(width), height: ceil(height))
     }
 
+    /// Where the label's own center guides sit. Collapsed: centered under the icon, like the map
+    /// label. Expanded: starting just right of the grown icon (allowing for the text's own
+    /// scale-up), vertically centered.
+    private func labelX(width: CGFloat) -> CGFloat {
+        guard expanded else { return width / 2 }
+        let iconEdge: CGFloat = icon.size.width / 2 * iconScale + 7
+        let growth: CGFloat = width * (textScale - 1) / 2
+        return -iconEdge - growth
+    }
+
+    private func labelY(height: CGFloat) -> CGFloat {
+        guard !expanded else { return height / 2 }
+        return -(icon.size.height / 2 * baseScale + 3)
+    }
+
     var body: some View {
-        let halfW = icon.size.width / 2, halfH = icon.size.height / 2
         ZStack {
             // A fixed, symmetric canvas: the ZStack is always this size with the icon at its center,
             // so the annotation (anchored at its center) keeps the icon on the station.
@@ -47,14 +61,8 @@ struct SelectedStopMarker: View {
                 .lineLimit(1)
                 .fixedSize()
                 .scaleEffect(expanded ? textScale : 1)
-                // Collapsed: centered under the icon, like the map label. Expanded: starting just
-                // right of the grown icon (allowing for the text's own scale-up), vertically centered.
-                .alignmentGuide(HorizontalAlignment.center) { d in
-                    expanded ? -(halfW * iconScale + 7) - d.width * (textScale - 1) / 2 : d.width / 2
-                }
-                .alignmentGuide(VerticalAlignment.center) { d in
-                    expanded ? d.height / 2 : -(halfH * baseScale + 3)
-                }
+                .alignmentGuide(HorizontalAlignment.center) { d in labelX(width: d.width) }
+                .alignmentGuide(VerticalAlignment.center) { d in labelY(height: d.height) }
         }
         .allowsHitTesting(false)
         .accessibilityHidden(true)
@@ -69,29 +77,116 @@ struct SelectedStopMarker: View {
     }
 }
 
-/// A red pin for a dropped point or a place; it drops in with a small bounce. Anchored at the
-/// bottom of its stem.
+/// The map pin's outline: a round head running down into a point at the bottom center.
+struct PinShape: Shape {
+    func path(in rect: CGRect) -> Path {
+        let r = rect.width / 2
+        let c = CGPoint(x: rect.midX, y: rect.minY + r)
+        let tip = CGPoint(x: rect.midX, y: rect.maxY)
+        // The sides leave the head along its tangent at this angle below the horizontal.
+        let a = 32 * CGFloat.pi / 180
+        let sinA: CGFloat = sin(a), cosA: CGFloat = cos(a)
+        let right = CGPoint(x: c.x + r * cosA, y: c.y + r * sinA)
+        let left = CGPoint(x: c.x - r * cosA, y: right.y)
+        let reach: CGFloat = (tip.y - right.y) * 0.5
+        let dx: CGFloat = reach * sinA, dy: CGFloat = reach * cosA
+        let nib: CGFloat = 1.6 // the tip is slightly rounded
+        let nibY: CGFloat = tip.y - nib
+        let flareX: CGFloat = nib + 2.4, flareY: CGFloat = nibY - reach * 0.55
+
+        var p = Path()
+        p.move(to: left)
+        p.addArc(center: c, radius: r, startAngle: .radians(.pi - a), endAngle: .radians(a), clockwise: false)
+        p.addCurve(
+            to: CGPoint(x: tip.x + nib, y: nibY),
+            control1: CGPoint(x: right.x - dx, y: right.y + dy),
+            control2: CGPoint(x: tip.x + flareX, y: flareY)
+        )
+        p.addQuadCurve(to: CGPoint(x: tip.x - nib, y: nibY), control: CGPoint(x: tip.x, y: tip.y + nib * 0.4))
+        p.addCurve(
+            to: left,
+            control1: CGPoint(x: tip.x - flareX, y: flareY),
+            control2: CGPoint(x: left.x + dx, y: left.y + dy)
+        )
+        p.closeSubpath()
+        return p
+    }
+}
+
+/// The red pin for a dropped point or a place. It springs up out of the spot it marks, then
+/// wiggles on its tip until it settles.
+///
+/// The tip is at the exact center of the frame, so the annotation is anchored at its center and
+/// both the scale and the wiggle turn around the marked point.
 struct DroppedPinMarker: View {
-    @State private var landed = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var scale: CGFloat = 0.01
+    @State private var angle: Double = 0
+    @State private var visible = false
+
+    private let head: CGFloat = 38
+    private let height: CGFloat = 52
 
     var body: some View {
-        VStack(spacing: -3) {
-            Image(systemName: "mappin.circle.fill")
-                .font(.system(size: 34, weight: .semibold))
-                .symbolRenderingMode(.palette)
-                .foregroundStyle(.white, .red)
-                .background(Circle().fill(.white).padding(3))
-            Capsule()
-                .fill(.red)
-                .frame(width: 3, height: 12)
+        ZStack {
+            Color.clear.frame(width: 120, height: 150)
+
+            // Contact shadow on the ground; it stays put while the pin moves.
+            Ellipse()
+                .fill(.black.opacity(0.32))
+                .frame(width: 15, height: 6)
+                .blur(radius: 1.8)
+                .scaleEffect(scale)
+
+            pin
+                .frame(width: head, height: height)
+                .scaleEffect(scale, anchor: .bottom)
+                .rotationEffect(.degrees(angle), anchor: .bottom)
+                .offset(y: -height / 2)
         }
-        .shadow(color: .black.opacity(0.25), radius: 4, y: 2)
-        .offset(y: landed ? 0 : -50)
-        .opacity(landed ? 1 : 0)
+        .opacity(visible ? 1 : 0)
         .allowsHitTesting(false)
         .accessibilityHidden(true)
-        .onAppear {
-            withAnimation(.bouncy(duration: 0.5, extraBounce: 0.25)) { landed = true }
+        .task { await drop() }
+    }
+
+    private var pin: some View {
+        ZStack(alignment: .top) {
+            PinShape()
+                .fill(LinearGradient(
+                    colors: [Color(red: 1, green: 0.42, blue: 0.37), Color(red: 0.93, green: 0.17, blue: 0.17), Color(red: 0.76, green: 0.07, blue: 0.11)],
+                    startPoint: .top, endPoint: .bottom
+                ))
+                .overlay {
+                    // Light catching the top edge.
+                    PinShape().stroke(
+                        LinearGradient(colors: [.white.opacity(0.65), .white.opacity(0.05)], startPoint: .top, endPoint: .center),
+                        lineWidth: 1.2
+                    )
+                }
+                .shadow(color: .black.opacity(0.28), radius: 3.5, y: 2)
+            Circle()
+                .fill(.white)
+                .frame(width: 15, height: 15)
+                .shadow(color: Color(red: 0.5, green: 0, blue: 0.05).opacity(0.35), radius: 1, y: 0.5)
+                .padding(.top, (head - 15) / 2)
         }
+    }
+
+    private func drop() async {
+        // One beat for the annotation to be placed, or the first frames play off-screen.
+        try? await Task.sleep(for: .milliseconds(30))
+        if reduceMotion {
+            scale = 1
+            withAnimation(.easeOut(duration: 0.2)) { visible = true }
+            return
+        }
+        visible = true
+        withAnimation(.spring(duration: 0.42, bounce: 0.52)) { scale = 1 }
+        // As it overshoots, tip it to one side and let a loose spring swing it back upright.
+        try? await Task.sleep(for: .milliseconds(130))
+        withAnimation(.easeOut(duration: 0.09)) { angle = -9 }
+        try? await Task.sleep(for: .milliseconds(90))
+        withAnimation(.interpolatingSpring(mass: 1, stiffness: 420, damping: 9.5)) { angle = 0 }
     }
 }

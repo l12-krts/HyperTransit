@@ -142,6 +142,7 @@ struct SheetRoot: View {
         case .station(let id): StationPage(stopId: id)
         case .stop(let id): StopView(stopId: id)
         case .place(let p): PlaceSheet(place: p)
+        case .pin(let p): DroppedPinPage(pin: p).id(p)
         case .plan(let to): TripPlannerView(destination: to)
         case .itinerary(let it, let dest): ItineraryDetailView(itinerary: it, destination: dest)
         case .indoor(let id): IndoorMapView(stopId: id)
