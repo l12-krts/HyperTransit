@@ -66,9 +66,26 @@ for (const name of readdirSync(dir).filter((n) => n.endsWith(".json"))) {
 console.log(`municipal ${found.muni.join("/")}, KTEL ${found.ktel.join("/")}`);
 if (found.muni[0] < found.muni[1] / 2 || found.ktel[0] < found.ktel[1] / 2) bad++;
 
-// Every bike scheme's stations reach the router, whether or not a bike is free right now.
-const bikes = await (await fetch(`${BASE}/api/plan?from=37.8622,23.7500&to=37.8800,23.7430&bike=1`, { headers: { authorization: `Bearer ${TOKEN}` } })).json();
-console.log("bike legs in Glyfada:", [...new Set((bikes.itineraries ?? []).flatMap((i) => i.legs).filter((l) => l.kind === "bike").map((l) => l.scheme))]);
+// Shared bikes: from a station that has one right now to the scheme's farthest free dock.
+const headers = { authorization: `Bearer ${TOKEN}` };
+const { stations } = await (await fetch(`${BASE}/api/bikes`, { headers })).json();
+let tried = 0;
+let rode = 0;
+for (const [scheme, all] of Object.entries(Object.groupBy(stations, (s) => s.scheme))) {
+  const from = all.find((s) => s.bikes > 0);
+  if (!from) {
+    console.log(`· ${scheme}: no bikes at any of its ${all.length} stations now`);
+    continue;
+  }
+  const far = (s) => Math.hypot(s.lat - from.lat, (s.lon - from.lon) * 0.79);
+  const to = all.filter((s) => s.docks > 0).sort((x, y) => far(y) - far(x))[0];
+  const res = await fetch(`${BASE}/api/plan?from=${from.lat},${from.lon}&to=${to.lat},${to.lon}&bike=1`, { headers });
+  const leg = ((await res.json()).itineraries ?? []).flatMap((i) => i.legs).find((l) => l.kind === "bike");
+  tried++;
+  if (leg) rode++;
+  console.log(leg ? `✓ ${scheme}: ${from.name} → ${to.name}, leg says "${leg.scheme}"` : `· ${scheme}: no bike leg ${from.name} → ${to.name}`);
+}
+if (tried && !rode) bad++;
 
 if (bad) {
   console.error(`\n✗ ${bad} trips were not answered by MOTIS`);
