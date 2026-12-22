@@ -1,0 +1,63 @@
+name: Directions (MOTIS)
+
+# Imports Attica's streets and timetables into MOTIS, checks real trips through the backend, and
+# publishes a ready-to-run image. Timetables run out, so it is rebuilt twice a month.
+on:
+  push:
+    branches: [main, "ci/motis"]
+    paths: ["motis/**", ".github/workflows/motis.yml"]
+  schedule:
+    - cron: "17 3 1,15 * *"
+  workflow_dispatch:
+
+concurrency:
+  group: motis-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  image:
+    # The Pi's own architecture, so the imported data is made and checked on what will run it.
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - run: sudo apt-get update -qq && sudo apt-get install -yqq osmium-tool
+      - run: npm ci && npm run build
+        working-directory: backend
+      - run: ./motis/prepare.sh
+      - run: du -sh motis/input motis/data && docker build -t motis-attica motis && docker images motis-attica
+
+      - name: Check trips through the backend
+        run: |
+          docker run -d --name motis -p 8080:8080 motis-attica
+          for i in $(seq 1 60); do curl -fsS -o /dev/null "http://127.0.0.1:8080/api/v1/plan?fromPlace=37.9755,23.7348&toPlace=37.9430,23.6470" && break; sleep 2; done
+          docker logs motis 2>&1 | tail -20; docker stats --no-stream motis
+          cd backend
+          cp -R data .next/standalone/data
+          secret="$(openssl rand -hex 32)"; echo "::add-mask::$secret"
+          mkdir -p "$RUNNER_TEMP/ht"
+          (cd .next/standalone && SESSION_SECRET="$secret" ADMIN_EMAIL=ci@hypertransit.test DATA_DIR="$RUNNER_TEMP/ht" \
+            MOTIS_URL=http://127.0.0.1:8080 PORT=3000 HOSTNAME=127.0.0.1 nohup node server.js > "$RUNNER_TEMP/backend.log" 2>&1 &)
+          for i in $(seq 1 60); do curl -fsS -o /dev/null http://127.0.0.1:3000/api/health && break; sleep 1; done
+          token="$(SESSION_SECRET="$secret" node scripts/mint-session.mjs ci@hypertransit.test)"; echo "::add-mask::$token"
+          BASE=http://127.0.0.1:3000 TOKEN="$token" node ../motis/check.mjs || { tail -30 "$RUNNER_TEMP/backend.log"; docker logs motis 2>&1 | tail -40; exit 1; }
+
+      - uses: docker/login-action@v3
+        if: github.ref == 'refs/heads/main'
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Publish
+        if: github.ref == 'refs/heads/main'
+        run: |
+          docker tag motis-attica ghcr.io/${{ github.repository_owner }}/hypertransit-motis:latest
+          docker push ghcr.io/${{ github.repository_owner }}/hypertransit-motis:latest

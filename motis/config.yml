@@ -2,16 +2,16 @@
 server:
   port: 8080
   host: 0.0.0.0
-  web_folder: ui
 
 osm: input/attica.osm.pbf
 
 timetable:
   first_day: TODAY
-  num_days: 30
+  # Past this the backend falls back to the online planner, so the image is rebuilt twice a month.
+  num_days: 90
   railviz: false
-  # Live delays for OSY buses/trolleys from staseis-rt (trip IDs match the data.gov.gr GTFS).
   datasets:
+    # Live delays for OSY buses/trolleys from staseis-rt (trip IDs match the data.gov.gr GTFS).
     oasa:
       path: input/oasa.zip
       # OSY publishes infrequently; repeat the weekly pattern past feed_end_date.
@@ -23,6 +23,7 @@ timetable:
       extend_calendar: true
     ose:
       path: input/ose.zip
+      extend_calendar: true
 
 gbfs:
   feeds:

@@ -1,35 +1,29 @@
 #!/usr/bin/env bash
-# Downloads routing inputs and runs the MOTIS import. Re-run monthly (GTFS expires).
+# Downloads routing inputs and runs the MOTIS import into ./data. CI does this twice a month and
+# publishes the result as an image (.github/workflows/motis.yml), so the Pi never has to.
+# Needs: node (after `npm ci` in ../backend), osmium-tool, docker.
 set -euo pipefail
 cd "$(dirname "$0")"
-mkdir -p input
-ENV="../.env"; key=""; [[ -f $ENV ]] && key="$(grep -E '^TRANSITLAND_API_KEY=' "$ENV" | cut -d= -f2- || true)"
+mkdir -p input data
+IMAGE="${MOTIS_IMAGE:-ghcr.io/motis-project/motis:latest}"
+get() { curl -fL --retry 4 --retry-all-errors -sS -o "$1" "$2"; }
 
 echo "→ OSY buses/trolleys GTFS (data.gov.gr; a zip despite the .rar name)"
-curl -fL -o input/oasa.zip \
-  "https://data.gov.gr/dataset/fb049bb1-aea6-4443-95fa-8b941dd6a057/resource/119db488-16ea-4c76-b560-41c472872390/download/osy_gtfs.rar"
+get input/oasa.zip "https://data.gov.gr/dataset/fb049bb1-aea6-4443-95fa-8b941dd6a057/resource/119db488-16ea-4c76-b560-41c472872390/download/osy_gtfs.rar"
 
 echo "→ STASY metro + tram GTFS (catalog.growthfund.gr, assembled from .txt files)"
-node ../backend/scripts/build-gtfs.mjs input/stasy.zip
+(cd ../backend && node scripts/build-gtfs.mjs ../motis/input/stasy.zip)
 
-if [[ -n "$key" ]]; then
-  echo "→ Hellenic Train GTFS (Transitland)"
-  curl -fL -o input/ose.zip -H "apikey: $key" \
-    "https://transit.land/api/v2/rest/feeds/f-hellenic~train~gr/download_latest_feed_version"
-else
-  echo "! No TRANSITLAND_API_KEY in .env — skipping OSE; removing it from config."
-  sed -i '/^    ose:/,/^      path: input\/ose.zip/d' config.yml
-fi
+echo "→ Hellenic Train GTFS (Proastiakos and trains)"
+get input/ose.zip "https://jbb.ghsq.de/gtfs/gr-hellenic-train.gtfs.zip"
 
 if [[ ! -f input/attica.osm.pbf ]]; then
   echo "→ OSM: Greece extract, clipped to Attica"
-  curl -fL -o input/greece.osm.pbf https://download.geofabrik.de/europe/greece-latest.osm.pbf
-  docker run --rm -v "$PWD/input:/d" ghcr.io/osmcode/osmium-tool:latest \
-    extract -b 23.20,37.60,24.20,38.40 /d/greece.osm.pbf -o /d/attica.osm.pbf --overwrite
+  get input/greece.osm.pbf https://download.geofabrik.de/europe/greece-latest.osm.pbf
+  osmium extract --no-progress -b 23.20,37.60,24.20,38.40 input/greece.osm.pbf -o input/attica.osm.pbf --overwrite
   rm input/greece.osm.pbf
 fi
 
-echo "→ MOTIS import (takes a while on a Pi 5)"
-docker run --rm -u "$(id -u):$(id -g)" -v "$PWD:/work" -w /work \
-  ghcr.io/motis-project/motis:latest /motis import
-echo "✓ Done. Start the stack: docker compose up -d"
+echo "→ MOTIS import"
+docker run --rm -u "$(id -u):$(id -g)" -v "$PWD:/work" -w /work "$IMAGE" /motis import
+echo "✓ Done"
