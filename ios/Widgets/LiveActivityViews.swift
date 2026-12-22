@@ -5,11 +5,8 @@ import WidgetKit
 // Everything sits on one margin; the walking map follows the corner around it.
 
 enum LiveLayout {
-    /// Text margin. Clears the island's 44 pt corners.
-    static let margin: CGFloat = 24
     static let headerHeight: CGFloat = 48
-    static let bodyHeight: CGFloat = 112
-    static let tileInset: CGFloat = 12
+    static let tileInset: CGFloat = 13
 }
 
 /// What differs between the two places.
@@ -18,9 +15,30 @@ struct LiveHost {
     var ground: Color
     /// The card's own corner, which the map tile follows.
     var corner: CGFloat
+    /// Text margin.
+    var margin: CGFloat
+    var bodyHeight: CGFloat
+    /// Room under the last line of text.
+    var bottom: CGFloat
+    /// Pushes the header down, clear of the edge.
+    var headerDrop: CGFloat
+    /// Stop names: how far they lean and how long they may get.
+    var tilt: Double
+    var nameLength: CGFloat
+    var tileHeight: CGFloat
+    /// The island is lower: its facts go on one line each.
+    var isCompact: Bool
 
-    static let island = LiveHost(ground: .black, corner: 44)
-    static let lockScreen = LiveHost(ground: Color(white: 0.11), corner: 26)
+    /// iOS cuts off whatever comes within 13 pt of the island's edge, corners included, and puts
+    /// 8 pt between header and body. The whole island may be 160 pt high.
+    static let island = LiveHost(
+        ground: .black, corner: 44, margin: 28, bodyHeight: 104, bottom: 17, headerDrop: 11,
+        tilt: 32, nameLength: 72, tileHeight: 91, isCompact: true
+    )
+    static let lockScreen = LiveHost(
+        ground: Color(white: 0.11), corner: 26, margin: 24, bodyHeight: 112, bottom: 9, headerDrop: 0,
+        tilt: 38, nameLength: 78, tileHeight: WalkMap.height, isCompact: false
+    )
 }
 
 extension Color {
@@ -50,7 +68,7 @@ extension LiveLine {
     var stroke: Color {
         let c = Self.rgb(colorHex)
         let light = 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b
-        let mix = max(0, min(0.55, (0.42 - light) * 1.6))
+        let mix = max(0, min(0.55, (0.5 - light) * 1.9))
         return Color(red: c.r + (1 - c.r) * mix, green: c.g + (1 - c.g) * mix, blue: c.b + (1 - c.b) * mix)
     }
 }
@@ -268,10 +286,10 @@ struct TripBody: View {
                 }
                 .lineLimit(1)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-                .padding(.horizontal, LiveLayout.margin)
+                .padding(.horizontal, host.margin)
             }
         }
-        .frame(height: LiveLayout.bodyHeight)
+        .frame(height: host.bodyHeight)
     }
 }
 
@@ -281,7 +299,7 @@ private struct WalkBody: View {
 
     var body: some View {
         HStack(alignment: .center, spacing: 16) {
-            if let map = state.map { WalkTile(map: map, corner: host.corner) }
+            if let map = state.map { WalkTile(map: map, corner: host.corner, height: host.tileHeight) }
             if let turn = state.turns.first {
                 VStack(alignment: .leading, spacing: 5) {
                     HStack(spacing: 8) {
@@ -300,7 +318,7 @@ private struct WalkBody: View {
             }
         }
         .padding(.leading, LiveLayout.tileInset)
-        .padding(.trailing, LiveLayout.margin)
+        .padding(.trailing, host.margin)
         .padding(.bottom, LiveLayout.tileInset)
         .frame(maxHeight: .infinity, alignment: .bottom)
     }
@@ -339,6 +357,7 @@ private struct PackedShape: Shape {
 private struct WalkTile: View {
     let map: WalkMap
     let corner: CGFloat
+    let height: CGFloat
 
     var body: some View {
         let streets = map.streets.lines
@@ -361,6 +380,7 @@ private struct WalkTile: View {
                 .centered(x: WalkMap.you.x, y: WalkMap.you.y)
         }
         .frame(width: WalkMap.width, height: WalkMap.height)
+        .frame(height: height, alignment: .top)
         .clipShape(.rect(topLeadingRadius: 16, bottomLeadingRadius: outer, bottomTrailingRadius: 16, topTrailingRadius: 16, style: .continuous))
         .accessibilityHidden(true)
     }
@@ -375,7 +395,7 @@ private struct StripBody: View {
     var body: some View {
         VStack(spacing: 0) {
             if let line = state.line, let strip = state.strip, strip.names.count > 1 {
-                StopStripView(strip: strip, line: line, isLive: state.isLive, ground: host.ground)
+                StopStripView(strip: strip, line: line, isLive: state.isLive, host: host)
             } else {
                 Text(state.place ?? "")
                     .font(.system(size: 22, weight: .heavy))
@@ -383,14 +403,14 @@ private struct StripBody: View {
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-                    .padding(.horizontal, LiveLayout.margin)
+                    .padding(.horizontal, host.margin)
             }
             footer
                 .font(.system(size: 13, weight: .medium))
                 .foregroundStyle(.white.opacity(0.7))
                 .lineLimit(1)
-                .padding(.horizontal, LiveLayout.margin + 4)
-                .padding(.bottom, 9)
+                .padding(.horizontal, host.margin + 4)
+                .padding(.bottom, host.bottom)
         }
     }
 
@@ -419,10 +439,7 @@ private struct StopStripView: View {
     let strip: StopStrip
     let line: LiveLine
     let isLive: Bool
-    let ground: Color
-
-    private let tilt = 38.0
-    private let nameLength: CGFloat = 78
+    let host: LiveHost
 
     var body: some View {
         GeometryReader { g in
@@ -437,7 +454,7 @@ private struct StopStripView: View {
                     let x = x0 + gap * CGFloat(i)
                     let isLast = i == strip.names.count - 1
                     if isLast {
-                        Circle().strokeBorder(.white, lineWidth: 4).background(ground, in: .circle)
+                        Circle().strokeBorder(.white, lineWidth: 4).background(host.ground, in: .circle)
                             .frame(width: 21, height: 21).centered(x: x, y: y)
                     } else {
                         Circle().fill(.white).frame(width: 4.4, height: 4.4).centered(x: x, y: y)
@@ -445,7 +462,7 @@ private struct StopStripView: View {
                     if let name { label(name, index: i, isLast: isLast, reached: reached).offset(x: x + 1, y: y - 24) }
                 }
                 if let p = strip.position {
-                    VehicleMark(line: line, isLive: isLive, ground: ground).centered(x: x0 + gap * p, y: y)
+                    VehicleMark(line: line, isLive: isLive, ground: host.ground).centered(x: x0 + gap * p, y: y)
                 }
             }
         }
@@ -466,8 +483,8 @@ private struct StopStripView: View {
             .opacity(isPassed ? 0.85 : (strong ? 1 : 0.8))
             .lineLimit(1)
             .minimumScaleFactor(0.72)
-            .frame(width: nameLength, height: 14, alignment: .leading)
-            .rotationEffect(.degrees(-tilt), anchor: .leading)
+            .frame(width: host.nameLength, height: 14, alignment: .leading)
+            .rotationEffect(.degrees(-host.tilt), anchor: .leading)
     }
 }
 
@@ -514,40 +531,40 @@ struct VehicleBody: View {
                     .foregroundStyle(.white)
                     .lineLimit(2)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-                    .padding(.horizontal, LiveLayout.margin)
+                    .padding(.horizontal, host.margin)
             } else if high > wide * 0.55 {
                 // A north-south route would shrink to nothing across the top: stand it on the right.
                 HStack(spacing: 12) {
-                    VStack(alignment: .leading, spacing: 5) { facts(inline: true) }
+                    VStack(alignment: .leading, spacing: host.isCompact ? 8 : 5) { facts(inline: host.isCompact) }
                         .frame(maxWidth: .infinity, alignment: .leading)
                     RouteMap(points: points, state: state, line: line, ground: host.ground).frame(width: 124)
                 }
-                .padding(.leading, LiveLayout.margin + 4)
-                .padding(.trailing, LiveLayout.margin)
-                .padding(.top, 4)
-                .padding(.bottom, 14)
+                .padding(.leading, host.margin + 4)
+                .padding(.trailing, host.margin)
+                .padding(.top, host.isCompact ? 0 : 4)
+                .padding(.bottom, host.isCompact ? 15 : 14)
             } else {
-                VStack(spacing: 4) {
+                VStack(spacing: host.isCompact ? 2 : 4) {
                     RouteMap(points: points, state: state, line: line, ground: host.ground)
-                        .padding(.horizontal, LiveLayout.margin + 10)
+                        .padding(.horizontal, host.margin + 10)
                     HStack(alignment: .top, spacing: 8) { facts(inline: false) }
-                        .padding(.horizontal, LiveLayout.margin + 4)
+                        .padding(.horizontal, host.margin + 4)
                 }
-                .padding(.top, 8)
-                .padding(.bottom, 12)
+                .padding(.top, host.isCompact ? 0 : 8)
+                .padding(.bottom, host.isCompact ? host.bottom : 12)
             }
         }
-        .frame(height: LiveLayout.bodyHeight)
+        .frame(height: host.bodyHeight)
     }
 
     @ViewBuilder private func facts(inline: Bool) -> some View {
-        fact(Text("Last stop"), state.lastStop, line.stroke)
+        fact(Text("Last stop"), state.lastStop, line.stroke, inline)
         if state.isAtEnd {
-            fact(Text("Next stop"), String(localized: "End of line"), .white)
+            fact(Text("Next stop"), String(localized: "End of line"), .white, inline)
         } else {
-            fact(Text("Next stop"), state.nextStop, .white)
+            fact(Text("Next stop"), state.nextStop, .white, inline)
         }
-        if let near = state.nearStop { fact(nearCaption, near, .liveBlue) }
+        if let near = state.nearStop { fact(nearCaption, near, .liveBlue, inline) }
     }
 
     private var nearCaption: Text {
@@ -556,8 +573,9 @@ struct VehicleBody: View {
         return Text("Near you")
     }
 
-    private func fact(_ caption: Text, _ value: String?, _ dot: Color) -> some View {
-        VStack(alignment: .leading, spacing: 1) {
+    private func fact(_ caption: Text, _ value: String?, _ dot: Color, _ inline: Bool) -> some View {
+        let layout = inline ? AnyLayout(HStackLayout(spacing: 6)) : AnyLayout(VStackLayout(alignment: .leading, spacing: 1))
+        return layout {
             HStack(spacing: 5) {
                 Circle().fill(dot).frame(width: 6, height: 6)
                 caption.font(.system(size: 12, weight: .medium)).foregroundStyle(.white.opacity(0.7))

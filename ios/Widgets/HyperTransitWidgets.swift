@@ -13,7 +13,9 @@ struct HyperTransitWidgetsBundle: WidgetBundle {
 private extension View {
     /// The header's two halves sit either side of the camera, on the shared margin.
     func islandHeader(_ edge: Edge.Set) -> some View {
-        frame(height: LiveLayout.headerHeight).padding(edge, LiveLayout.margin)
+        frame(height: LiveLayout.headerHeight)
+            .offset(y: LiveHost.island.headerDrop)
+            .padding(edge, LiveHost.island.margin)
     }
 
     /// A dark card in light mode too: the lines and the map are drawn for it.
@@ -36,7 +38,7 @@ struct TripLiveActivity: Widget {
                     TripHeaderTrailing(state: ctx.state, isStale: ctx.isStale)
                 }
                 .frame(height: LiveLayout.headerHeight)
-                .padding(.horizontal, LiveLayout.margin)
+                .padding(.horizontal, LiveHost.lockScreen.margin)
                 TripBody(state: ctx.state, destination: ctx.attributes.destination, host: .lockScreen)
             }
             .lockScreenCard()
@@ -105,7 +107,7 @@ struct VehicleLiveActivity: Widget {
                     VehicleHeaderTrailing(state: ctx.state, headsign: ctx.attributes.headsign)
                 }
                 .frame(height: LiveLayout.headerHeight)
-                .padding(.horizontal, LiveLayout.margin)
+                .padding(.horizontal, LiveHost.lockScreen.margin)
                 VehicleBody(state: ctx.state, line: ctx.attributes.line, headsign: ctx.attributes.headsign, host: .lockScreen)
             }
             .lockScreenCard()

@@ -55,3 +55,65 @@ export function simplify(p: [number, number][], tolerance = 3): [number, number]
   }
   return p.filter((_, i) => keep.has(i));
 }
+
+// ---------- The packed file (scripts/build-streets.mjs) ----------
+// Per street: width (u8), point count (u8), first point (2 × i32), then steps (2 × i16), in 1e-5 degrees.
+
+const UNIT = 1e5;
+/** What data/streets.bin.gz covers. */
+export const COVERED: Box = [23.46, 37.76, 24.09, 38.24];
+
+export function packStreets(streets: Street[]): Buffer {
+  const parts: Buffer[] = [];
+  for (const { w, p } of streets) {
+    const q = p.map(([x, y]) => [Math.round(x * UNIT), Math.round(y * UNIT)]);
+    let i = 0;
+    while (i < q.length - 1) {
+      // Cut where the count or a step wouldn't fit; the next part starts on the same point.
+      let end = i + 1;
+      while (end < q.length && end - i < 255 && Math.abs(q[end][0] - q[end - 1][0]) < 32_768 && Math.abs(q[end][1] - q[end - 1][1]) < 32_768) end++;
+      const n = end - i;
+      if (n < 2) {
+        i++;
+        continue;
+      }
+      const b = Buffer.alloc(10 + (n - 1) * 4);
+      b.writeUInt8(w, 0);
+      b.writeUInt8(n, 1);
+      b.writeInt32LE(q[i][0], 2);
+      b.writeInt32LE(q[i][1], 6);
+      for (let k = 1; k < n; k++) {
+        b.writeInt16LE(q[i + k][0] - q[i + k - 1][0], 6 + k * 4);
+        b.writeInt16LE(q[i + k][1] - q[i + k - 1][1], 8 + k * 4);
+      }
+      parts.push(b);
+      i = end - 1;
+    }
+  }
+  return Buffer.concat(parts);
+}
+
+/** Every packed street that touches a box. One pass over the bytes, so nothing stays unpacked in memory. */
+export function streetsInside(b: Buffer, [w, s, e, n]: Box): Street[] {
+  const [x0, y0, x1, y1] = [w, s, e, n].map((v) => Math.round(v * UNIT));
+  const out: Street[] = [];
+  for (let at = 0; at < b.length; ) {
+    const count = b[at + 1];
+    let x = b.readInt32LE(at + 2);
+    let y = b.readInt32LE(at + 6);
+    let [loX, hiX, loY, hiY] = [x, x, y, y];
+    const p: [number, number][] = [[x / UNIT, y / UNIT]];
+    for (let k = 1; k < count; k++) {
+      x += b.readInt16LE(at + 6 + k * 4);
+      y += b.readInt16LE(at + 8 + k * 4);
+      if (x < loX) loX = x;
+      else if (x > hiX) hiX = x;
+      if (y < loY) loY = y;
+      else if (y > hiY) hiY = y;
+      p.push([x / UNIT, y / UNIT]);
+    }
+    if (hiX >= x0 && loX <= x1 && hiY >= y0 && loY <= y1) out.push({ w: b[at] as Street["w"], p });
+    at += 10 + (count - 1) * 4;
+  }
+  return out;
+}

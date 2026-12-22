@@ -270,8 +270,8 @@ struct StopStrip: Codable, Hashable, Sendable {
     init(all: [String], position: Double?) {
         let last = all.count - 1
         let passed = position.map { min(last, max(0, Int($0 + 0.02))) } ?? 0
-        // Too many to read: fold away the ones behind you, except the last.
-        let first = all.count > Self.fits ? min(passed, all.count - 2) : 0
+        // Too many to read: fold away the oldest ones behind you, keeping as many as fit.
+        let first = min(passed, max(0, all.count - Self.fits))
         let shown = Array(all[max(0, first)...])
         // Still too many: keep every dot, name every second or third.
         let every = max(1, Int((Double(shown.count) / Double(Self.fits)).rounded(.up)))

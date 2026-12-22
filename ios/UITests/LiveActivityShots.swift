@@ -14,9 +14,9 @@ final class LiveActivityShots: XCTestCase {
             let app = XCUIApplication()
             app.launchArguments = ["-HTBackendURL", "http://127.0.0.1:3000", "-HTDemoToken", token, "-HTScreen", "live:\(name)"]
             app.launch()
-            sleep(28)
+            sleep(22)
             XCUIDevice.shared.press(.home)
-            sleep(3)
+            sleep(6)
             try shoot("\(name)-1small")
             board.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.035)).press(forDuration: 1.2)
             sleep(2)

@@ -1,0 +1,32 @@
+name: Street lines
+
+# Rebuilds backend/data/streets.bin.gz (OpenStreetMap, © its contributors). Streets change slowly:
+# run it by hand once in a while, then commit the file from the run's artifact.
+on:
+  workflow_dispatch:
+  push:
+    paths: ["backend/scripts/build-streets.mjs", ".github/workflows/streets.yml"]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: sudo apt-get update -qq && sudo apt-get install -yqq osmium-tool
+      - run: |
+          curl -fsSL --retry 3 -o greece.pbf https://download.geofabrik.de/europe/greece-latest.osm.pbf
+          osmium extract --no-progress -b 23.45,37.75,24.10,38.25 greece.pbf -o athens.pbf
+          kinds=motorway,trunk,primary,secondary,tertiary,unclassified,residential,living_street,pedestrian
+          links=motorway_link,trunk_link,primary_link,secondary_link,tertiary_link
+          osmium tags-filter --no-progress athens.pbf "w/highway=$kinds,$links" -o streets.pbf
+          osmium export --no-progress -f geojsonseq --geometry-types=linestring streets.pbf -o streets.geojsonseq
+          node backend/scripts/build-streets.mjs streets.geojsonseq streets.bin.gz
+      - uses: actions/upload-artifact@v4
+        with:
+          name: streets
+          path: streets.bin.gz
+          retention-days: 14

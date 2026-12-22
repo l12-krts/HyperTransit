@@ -55,12 +55,12 @@ let ten = (0..<10).map { "Stop \($0)" }
 check(StopStrip(all: ten, position: 4.4).names.compactMap { $0 }.count == 10, "ten stops all named")
 let thirty = (0..<30).map { "S\($0)" }
 let late = StopStrip(all: thirty, position: 22.5)
-check(late.names.first == "S22" && late.names.last == "S29" && near(late.position!, 0.5, 0.001), "passed stops fold: \(late)")
+check(late.names.first == "S17" && late.names.last == "S29" && near(late.position!, 5.5, 0.001), "passed stops fold: \(late)")
 let early = StopStrip(all: thirty, position: 0)
 check(early.names.count == 30 && early.names[1] == "S1" && early.names[29] == "S29", "all dots stay, next and yours are named")
 let named = early.names.indices.filter { early.names[$0] != nil }
 check(zip(named, named.dropFirst()).dropFirst().allSatisfy { $1 - $0 >= 3 }, "thinned names keep their distance: \(named)")
-check(StopStrip(all: thirty, position: 29).names == ["S28", "S29"], "at the last stop")
+check(StopStrip(all: thirty, position: 29).names.count == 13 && StopStrip(all: thirty, position: 3).names.first == "S3", "at the last stop")
 check(StopStrip(all: ["A", "B"], position: nil).position == nil, "unknown position")
 let at = [0.0, 400, 900]
 check(near(StopStrip.position(at: 650, offsets: at), 1.5, 0.001) && StopStrip.position(at: 2000, offsets: at) == 2, "position")
