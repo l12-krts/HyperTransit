@@ -77,7 +77,7 @@ internal class LiveText(private val context: Context) {
         timetable.takeIf {
             when (c) {
                 is LiveCard.Walk -> !c.position.isLive
-                is LiveCard.Wait -> false
+                is LiveCard.Wait -> !c.isLive && c.stopsAway != null
                 is LiveCard.Ride -> !c.isLive
                 is LiveCard.Track -> !c.isLive
                 is LiveCard.Arrived -> false

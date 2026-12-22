@@ -52,7 +52,7 @@ internal sealed interface LiveCard {
     data class Wait(
         val badge: LineBadge,
         val minutes: Int,
-        /** The vehicle's own position is on the strip. */
+        /** The strip shows where the vehicle reported itself; otherwise its place is an estimate. */
         val isLive: Boolean,
         val strip: Strip,
         /** Null when nobody knows where the vehicle is. */
@@ -204,15 +204,16 @@ internal fun namedStops(count: Int, next: Int, gap: Double, room: Double): Set<I
     return named
 }
 
-internal fun waitCard(leg: Leg, route: LiveRoute, at: Double, vehicle: LatLon?, now: Double, arriveAt: Double): LiveCard.Wait {
-    val seen = vehicle?.let { route.path.project(route.plane.pt(it), near = route.from, to = route.from) }?.takeIf { it.distance <= OFF_ROUTE }?.s
+internal fun waitCard(leg: Leg, route: LiveRoute, at: Double, vehicle: Vehicle?, now: Double, arriveAt: Double): LiveCard.Wait {
+    val seen = vehicle?.let { route.path.project(route.plane.pt(it.coordinate), near = route.from, to = route.from) }?.takeIf { it.distance <= OFF_ROUTE }?.s
     val passed = seen?.let { s -> max(0, route.stops.indexOfLast { it.s <= s + AT_STOP }) } ?: route.board
     val first = minOf(passed, route.board - STOPS_BEFORE).coerceAtLeast(0)
     val stops = route.stops.subList(first, route.board + 1)
     return LiveCard.Wait(
         badge = leg.badge,
         minutes = minutesUntil(at, now),
-        isLive = seen != null,
+        // Metro positions are worked out from the timetable.
+        isLive = seen != null && vehicle.isGps,
         strip = stripOf(stops, seen),
         stopsAway = seen?.let { s -> stops.count { it.s > s + AT_STOP } },
         arriveAt = arriveAt,

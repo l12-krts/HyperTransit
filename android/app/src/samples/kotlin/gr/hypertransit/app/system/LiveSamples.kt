@@ -111,7 +111,7 @@ internal object LiveSamples {
         }
         fun wait(vehicleAt: Double?): LiveCard {
             val t = trip(now - 510)
-            return waitCard(t.legs[1], route(t.legs[1], trolley), now + 270, vehicleAt?.let { along(trolley, it) }, now, t.arriveAt)
+            return waitCard(t.legs[1], route(t.legs[1], trolley), now + 270, vehicleAt?.let { vehicle(trolley, it, now) }, now, t.arriveAt)
         }
         fun ride(d: LineDetail, from: Int, to: Int, s: Double?): LiveCard {
             val leg = trip(now - 1500, d, from, to).legs[1]

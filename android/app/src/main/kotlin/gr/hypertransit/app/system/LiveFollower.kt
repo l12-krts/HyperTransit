@@ -43,7 +43,7 @@ internal class TripFollower(val trip: LiveTrip, private val source: LiveSource, 
     private var index = progress.index
     private var route: LiveRoute? = null
     private var arrival: Arrival? = null
-    private var vehicle: LatLon? = null
+    private var vehicle: Vehicle? = null
     private var walk: Pair<Plane, RoutePath>? = null
     private var streets: List<Street>? = null
     private var arrivedAt: Double? = null
@@ -79,7 +79,7 @@ internal class TripFollower(val trip: LiveTrip, private val source: LiveSource, 
         // The rider moved on while the answers were on their way.
         if (progress.index != at || progress.isBoarded) return
         arrival = next
-        vehicle = seen?.coordinate
+        vehicle = seen
         progress.leavesAt(next.at)
     }
 

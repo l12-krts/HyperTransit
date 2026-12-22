@@ -40,7 +40,10 @@ class LiveStateTest {
         assertEquals(4, none.minutes)
         assertNull(none.strip.marker)
         assertFalse(none.isLive)
-        val seen = waitCard(leg, route, now + 30, LiveSamples.along(LiveSamples.trolley, 476.0), now, now)
+        val seen = waitCard(leg, route, now + 30, LiveSamples.vehicle(LiveSamples.trolley, 476.0, now), now, now)
+        assertTrue(seen.isLive)
+        val metro = LiveSamples.vehicle(LiveSamples.trolley, 476.0, now).copy(kind = PositionKind.ESTIMATE)
+        assertFalse(waitCard(leg, route, now + 30, metro, now, now).isLive)
         assertEquals(0, seen.minutes)
         assertEquals(2, seen.stopsAway)
     }

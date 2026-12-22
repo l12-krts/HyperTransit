@@ -93,7 +93,7 @@ internal class LiveCardArt(private val context: Context, private val text: LiveT
     private fun Canvas.wait(c: LiveCard.Wait) {
         top(c.badge, c.isLive)
         headline(text.arrivesIn, text.minutesOrNow(c.minutes))
-        strip(c.strip, c.badge, hollow = false)
+        strip(c.strip, c.badge, hollow = !c.isLive)
         foot(c.stopsAway?.let(text::stopsAway) ?: text.byTimetable, null, text.youArrive, text.time(c.arriveAt))
     }
 
