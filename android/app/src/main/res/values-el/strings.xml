@@ -181,6 +181,8 @@
     <string name="src_mapbox">Βασικός χάρτης</string>
     <string name="no_connection">Χωρίς σύνδεση</string>
     <string name="minutes_late">+%1$d′</string>
+    <string name="level_ground">Ισ</string>
+    <string name="level_basement">Υ%1$d</string>
     <string name="ok">OK</string>
     <string name="resize_panel">Αλλαγή μεγέθους πίνακα</string>
 

@@ -82,6 +82,7 @@ object Sym {
     val Tram = R.drawable.sym_tram
     val TurnLeft = R.drawable.sym_turn_left
     val TurnRight = R.drawable.sym_turn_right
+    val UpDown = R.drawable.sym_up_down
     val Walk = R.drawable.sym_walk
     val Warning = R.drawable.sym_warning
     val WarningFill = R.drawable.sym_warning_fill
@@ -95,6 +96,8 @@ object Sym {
         Mode.METRO -> Metro
         Mode.TRAM -> Tram
         Mode.SUBURBAN, Mode.RAIL -> Train
+        // Next to Bus in the mode tabs, so it has to look different.
+        Mode.TROLLEY -> BusOutline
         else -> Bus
     }
 }

@@ -29,8 +29,9 @@ data class HTColors(
     /** Round buttons, chips and the search field inside the sheet. */
     val control: Color,
     val controlPressed: Color,
-    /** Selected thumb of a segmented control. */
+    /** Selected thumb of a segmented control, and the track it moves in. */
     val segment: Color,
+    val track: Color,
     val primary: Color,
     val secondary: Color,
     val tertiary: Color,
@@ -54,6 +55,7 @@ private val Light = HTColors(
     control = Color(0xFFF2F3F4),
     controlPressed = Color(0xFFE4E5E8),
     segment = Color.White,
+    track = Color(0xFFEDEDEE),
     primary = Color.Black,
     secondary = Color(0x993C3C43),
     tertiary = Color(0x4D3C3C43),
@@ -76,6 +78,7 @@ private val Dark = HTColors(
     control = Color(0xFF323234),
     controlPressed = Color(0xFF424245),
     segment = Color(0xFF636366),
+    track = Color(0xFF38383A),
     primary = Color.White,
     secondary = Color(0x99EBEBF5),
     tertiary = Color(0x4DEBEBF5),

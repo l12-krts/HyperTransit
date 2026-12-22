@@ -182,6 +182,8 @@
     <string name="src_mapbox">Base map</string>
     <string name="no_connection">No connection</string>
     <string name="minutes_late">+%1$d min</string>
+    <string name="level_ground">G</string>
+    <string name="level_basement">B%1$d</string>
     <string name="ok">OK</string>
     <string name="resize_panel">Resize panel</string>
 
