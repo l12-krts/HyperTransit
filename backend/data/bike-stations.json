@@ -1,13 +1,212 @@
 {
-"source":"OpenStreetMap contributors (ODbL), https://www.openstreetmap.org/copyright",
+"note":"Municipal e-bike stations with no public live feed. The list is each municipality's own (source); the position is that of the named square, building or crossing in OpenStreetMap, so the dock may be some metres away. unplaced: on the list, but its position is not certain, so not shown.",
+"positions":"OpenStreetMap contributors (ODbL), https://www.openstreetmap.org/copyright",
 "checked":"2026-12-22",
-"note":"Docking stations with a known position but no public live feed. Names are the nearest street or stop.",
+"schemes":[
+{"id":"chalandri","municipality":"Χαλάνδρι","name":"E-Bike Sharing","source":"https://www.chalandri.gr/uncategorized/117273/",
 "stations":[
-{"id":"osm-bike:13837041363","name":"Μεσογείων","lat":37.9898352,"lon":23.7700805,"capacity":6,"scheme":"AMCO e-bikes"},
-{"id":"osm-bike:13931106136","name":"Ευαγγελισμός","lat":37.9763708,"lon":23.7484512,"capacity":8},
-{"id":"osm-bike:13350860262","name":"Κωνσταντίνου Καραμανλή","lat":37.848376,"lon":23.752986,"capacity":5},
-{"id":"osm-bike:13363640284","name":"Πλατεία Αγίων Αναργύρων","lat":38.0280727,"lon":23.7184193,"capacity":9},
-{"id":"osm-bike:13624725042","name":"Δερβενακίων","lat":37.9509137,"lon":23.7359901,"capacity":6},
-{"id":"osm-bike:14004271962","name":"Δερβενακίων","lat":37.9508385,"lon":23.7355138,"capacity":6}
-]
-}
+{"id":"dock:chalandri:1","name":"Γυφτοπούλου & Γκίνη (ΚΕΠ)","lat":38.022095,"lon":23.798393},
+{"id":"dock:chalandri:2","name":"Λ. Πεντέλης & 25ης Μαρτίου","lat":38.034632,"lon":23.82365},
+{"id":"dock:chalandri:3","name":"Γυμναστήριο Μάρκος Παπαδάκης","lat":38.012252,"lon":23.798929},
+{"id":"dock:chalandri:4","name":"Αθλητικό Κέντρο Ν. Παπαγιαννόπουλος","lat":38.009178,"lon":23.786725},
+{"id":"dock:chalandri:5","name":"Εδέσσης & Ολύμπου","lat":38.021838,"lon":23.814291},
+{"id":"dock:chalandri:6","name":"Κεντρική Πλατεία (Ανδρέα Γκίνη)","lat":38.021874,"lon":23.798493},
+{"id":"dock:chalandri:7","name":"Αγίας Παρασκευής 86","lat":38.019402,"lon":23.8056}
+]},
+{"id":"kallithea","municipality":"Καλλιθέα","name":"E-Bike Sharing","source":"https://kallithea.gr/?p=37981",
+"unplaced":["Πάρκο Δόξης"],
+"stations":[
+{"id":"dock:kallithea:1","name":"Πλατεία Δαβάκη","lat":37.955733,"lon":23.703199},
+{"id":"dock:kallithea:2","name":"Σταθμός Ταύρου - Άτλαντας","lat":37.961706,"lon":23.701975},
+{"id":"dock:kallithea:3","name":"Χαροκόπειο (Θησέως & Χαροκόπου)","lat":37.95998,"lon":23.70794},
+{"id":"dock:kallithea:4","name":"Κολυμβητήριο (Φιλίππου & Βότση)","lat":37.944079,"lon":23.691433},
+{"id":"dock:kallithea:5","name":"Πλατεία Τζιτζιφιών","lat":37.942983,"lon":23.685481},
+{"id":"dock:kallithea:6","name":"Πάρκο Ιζόλα","lat":37.947056,"lon":23.686137},
+{"id":"dock:kallithea:7","name":"Σιβιτανίδου & Σαλαμίνος","lat":37.959505,"lon":23.698096}
+]},
+{"id":"petroupoli","municipality":"Πετρούπολη","name":"E-Bike Sharing","source":"https://www.dhmoi.gr/blog/2026/koinochrista-ilektrika-podilata-petr/",
+"unplaced":["the 7th station, not named in the list"],
+"stations":[
+{"id":"dock:petroupoli:1","name":"Άλσος Αγίου Δημητρίου (γήπεδα τένις)","lat":38.046678,"lon":23.687531},
+{"id":"dock:petroupoli:2","name":"Κλειστό Γυμναστήριο Ν. Παξιμαδάς","lat":38.043551,"lon":23.69031},
+{"id":"dock:petroupoli:3","name":"Πλατεία Ηρώ (25ης Μαρτίου & Κολοκοτρώνη)","lat":38.039847,"lon":23.689487},
+{"id":"dock:petroupoli:4","name":"Πλατεία Θέτιδος","lat":38.033872,"lon":23.685102},
+{"id":"dock:petroupoli:5","name":"Αγία Τριάδα (Ερμού)","lat":38.03885,"lon":23.671788},
+{"id":"dock:petroupoli:6","name":"Πλατεία Αγίου Δημητρίου","lat":38.043221,"lon":23.685212}
+]},
+{"id":"acharnes","municipality":"Αχαρνές","name":"Acharnes EasyBike","source":"https://www.attikovima.gr/society/dorean-koinochrista-ilektrika-podilata-gia-olous/",
+"unplaced":["Πύρρου Δήμα 4", "Πρωταγόρα 1", "Φιλαδελφείας 396", "Κωνσταντινουπόλεως 202"],
+"stations":[
+{"id":"dock:acharnes:1","name":"Κεντρική Πλατεία","lat":38.089066,"lon":23.743393},
+{"id":"dock:acharnes:2","name":"Αγίας Τριάδος 76","lat":38.08833,"lon":23.742649},
+{"id":"dock:acharnes:3","name":"Δημαρχείο (Αθανασίου Μπόσδα)","lat":38.074659,"lon":23.741079},
+{"id":"dock:acharnes:4","name":"Πλατεία Βαρυμπόμπης","lat":38.129997,"lon":23.789376}
+]},
+{"id":"lavreotiki","municipality":"Λαυρεωτική","name":"E-Bike Sharing","source":"https://www.attikovima.gr/society/ta-koinochrista-ilektrika-podilata-tou-dimou-einai-edo/",
+"unplaced":["Κερατέα, Πάνω Πλατεία", "Κερατέα, Πλατεία Ηρώων", "Κλειστό Γυμναστήριο Λαυρίου"],
+"stations":[
+{"id":"dock:lavreotiki:1","name":"Δημαρχείο Λαυρίου","lat":37.712351,"lon":24.05568},
+{"id":"dock:lavreotiki:2","name":"Κεντρική Πλατεία Λαυρίου (Ηρώων)","lat":37.715378,"lon":24.05485}
+]},
+{"id":"megara","municipality":"Μέγαρα","name":"E-Bike Sharing","source":"https://www.aixminews.gr/index.php/2026/06/02/pagkosmia-imera-podilatou-ta-megara-anevainoun-sto-podilato-koinoxrista-ilektrika-podilata-diathesima-gia-olous/",
+"unplaced":["Πλατεία Αγίου Ιωάννη Γαλιλαίου", "Αγίας Σοφίας & 28ης Οκτωβρίου"],
+"stations":[
+{"id":"dock:megara:1","name":"Κεντρική Πλατεία","lat":37.994539,"lon":23.343816},
+{"id":"dock:megara:2","name":"Πλατεία Φρειδερίκης","lat":37.992161,"lon":23.338952}
+]},
+{"id":"vrilissia","municipality":"Βριλήσσια","name":"Κοινόχρηστα ποδήλατα","source":"https://amarysia.gr/vrilissia/συνολικά-44-ηλεκτρικά-ποδήλατα-τίθεντα",
+"unplaced":["Πλατεία 28ης Οκτωβρίου"],
+"stations":[
+{"id":"dock:vrilissia:1","name":"Πάρκο Μαρία Κάλλας (Λ. Αναπαύσεως)","lat":38.046124,"lon":23.840078},
+{"id":"dock:vrilissia:2","name":"Κλειστό Γυμναστήριο (Σπύρου Λούη & Ολυμπιονικών)","lat":38.037924,"lon":23.844166},
+{"id":"dock:vrilissia:3","name":"Αγίου Αντωνίου & Ψαρών","lat":38.026099,"lon":23.834184},
+{"id":"dock:vrilissia:4","name":"Πάρκο Μίκης Θεοδωράκης (Π. Μπακογιάννη)","lat":38.037866,"lon":23.836835},
+{"id":"dock:vrilissia:5","name":"Πλατεία Ελευθερίας","lat":38.037647,"lon":23.826928}
+]},
+{"id":"ilion","municipality":"Ίλιον","name":"E-Bike Sharing","source":"https://www.ilion.gr/ebikes/",
+"unplaced":["Ζωοδόχου Πηγής (Ρήγα Φεραίου)", "Άγιος Νικόλαος (Ζαγορίου)", "Μιχελή (Στάδιο Γ. Λιόσης)", "Παλατιανή (πλ. Θεοτοκόπουλου)"],
+"stations":[
+{"id":"dock:ilion:1","name":"Πεζόδρομος Πάριδος","lat":38.033478,"lon":23.708029},
+{"id":"dock:ilion:2","name":"Πλατεία Αγίου Φανουρίου","lat":38.023611,"lon":23.711492},
+{"id":"dock:ilion:3","name":"Δημαρχείο (Χρυσηίδος)","lat":38.030066,"lon":23.707525},
+{"id":"dock:ilion:4","name":"Πάρκο Τρίτση (Δημοτικό Στάδιο)","lat":38.037771,"lon":23.719547}
+]},
+{"id":"korydallos","municipality":"Κορυδαλλός","name":"E-Bike Sharing","source":"https://korydallos.gr/sustainable-micromobility-bike-system/",
+"unplaced":["Πλατεία Α. Γεωργίου"],
+"stations":[
+{"id":"dock:korydallos:1","name":"Δημαρχείο","lat":37.980885,"lon":23.645943},
+{"id":"dock:korydallos:2","name":"Κλειστό Γυμναστήριο Θ. Πούτος","lat":37.982591,"lon":23.649124},
+{"id":"dock:korydallos:3","name":"Πλατεία Ελευθερίας","lat":37.977035,"lon":23.650392},
+{"id":"dock:korydallos:4","name":"Πνευματικό Κέντρο Μελίνα Μερκούρη","lat":37.980896,"lon":23.653899},
+{"id":"dock:korydallos:5","name":"Πλατεία Βενιζέλου","lat":37.977566,"lon":23.64696}
+]},
+{"id":"vyronas","municipality":"Βύρωνας","name":"E-Bike Sharing","source":"https://www.dimosbyrona.gr/dorean-koinochrista-podilata-gia-olous-ston-dimo-vyrona-2/",
+"unplaced":["Πλατεία Χρήστου Λαδά (Φρυγίας 7)"],
+"stations":[
+{"id":"dock:vyronas:1","name":"Πλατεία Αγίου Λαζάρου","lat":37.961968,"lon":23.753321},
+{"id":"dock:vyronas:2","name":"Πλατεία Ταπητουργείου","lat":37.959875,"lon":23.752866},
+{"id":"dock:vyronas:3","name":"Πλατεία Κολλημένου","lat":37.954805,"lon":23.75231},
+{"id":"dock:vyronas:4","name":"Πλατεία Φατσέα","lat":37.954957,"lon":23.762959},
+{"id":"dock:vyronas:5","name":"Δημαρχείο (Καραολή & Δημητρίου)","lat":37.95661,"lon":23.763083},
+{"id":"dock:vyronas:6","name":"Λ. Καρέα & Ρόδων","lat":37.948681,"lon":23.770605}
+]},
+{"id":"zografou","municipality":"Ζωγράφου","name":"E-Bike Sharing","source":"https://www.zografou.gov.gr/dorean-ilektrika-podilata-sto-dimo-zografou-i-poli-kineitai-pio-prasina-kai-exypna/",
+"unplaced":["Πάρκο Γουδή"],
+"stations":[
+{"id":"dock:zografou:1","name":"Πλατεία Αγίου Γεωργίου","lat":37.975059,"lon":23.774254},
+{"id":"dock:zografou:2","name":"Πλατεία Τερζάκη","lat":37.975318,"lon":23.765272},
+{"id":"dock:zografou:3","name":"Πλατεία Περού","lat":37.971176,"lon":23.774831},
+{"id":"dock:zografou:4","name":"Κρίνων (3ο Δημοτικό)","lat":37.971117,"lon":23.780425},
+{"id":"dock:zografou:5","name":"Γ. Παπανδρέου & Κοτοπούλη","lat":37.980803,"lon":23.767967},
+{"id":"dock:zografou:6","name":"Γ. Παπανδρέου & Μπέη","lat":37.980727,"lon":23.76629}
+]},
+{"id":"dafni-ymittos","municipality":"Δάφνη - Υμηττός","name":"Κοινόχρηστα ποδήλατα","source":"https://www.dafni-ymittos.gov.gr/enischysi-tis-mikrokinitikotitas-ston-dimo-dafnis-ymittouv-fasi/",
+"stations":[
+{"id":"dock:dafni-ymittos:1","name":"Πλατεία Ηρώων, Δερβενακίων 13","lat":37.9509137,"lon":23.7359901,"capacity":6},
+{"id":"dock:dafni-ymittos:2","name":"Πλατεία Ηρώων, Δερβενακίων 21","lat":37.9508385,"lon":23.7355138,"capacity":6},
+{"id":"dock:dafni-ymittos:3","name":"Μετρό Δάφνη","lat":37.949583,"lon":23.737222},
+{"id":"dock:dafni-ymittos:4","name":"Πλατεία Ηρώων Πολυτεχνείου","lat":37.952016,"lon":23.747037},
+{"id":"dock:dafni-ymittos:5","name":"Πλατεία Ηρώων Πολυτεχνείου & Κοτυώρων","lat":37.952252,"lon":23.746971},
+{"id":"dock:dafni-ymittos:6","name":"Πλατεία Υμηττού","lat":37.954829,"lon":23.746224}
+]},
+{"id":"agioi-anargyroi-kamatero","municipality":"Άγιοι Ανάργυροι - Καματερό","name":"Κοινόχρηστα ποδήλατα","source":"https://www.agan.gov.gr/κοινόχρηστα-ηλεκτρικά-ποδήλατα",
+"unplaced":["Προνοιακό Κέντρο Καματερού", "Πλατεία Καζαντζάκη, Καματερό", "Φλέβας"],
+"stations":[
+{"id":"dock:agioi-anargyroi-kamatero:1","name":"Πλατεία Δημοκρατίας, Καματερό","lat":38.05903,"lon":23.711486,"capacity":6},
+{"id":"dock:agioi-anargyroi-kamatero:2","name":"Προαστιακός Πύργος Βασιλίσσης","lat":38.039714,"lon":23.727456,"capacity":8},
+{"id":"dock:agioi-anargyroi-kamatero:3","name":"Αγίων Αναργύρων & Τριπόλεως","lat":38.0280727,"lon":23.7184193,"capacity":9},
+{"id":"dock:agioi-anargyroi-kamatero:4","name":"Πλατεία Κοκκινόπουλου","lat":38.021355,"lon":23.719699,"capacity":3}
+]},
+{"id":"vari-voula-vouliagmeni","municipality":"Βάρη - Βούλα - Βουλιαγμένη","name":"Κοινόχρηστα ποδήλατα","source":"https://www.notiareport.gr/2024/11/11/oi-oroi-chrisis-ton-neon-koinochriston-podilaton-tis-polis/",
+"stations":[
+{"id":"dock:vari-voula-vouliagmeni:1","name":"Δημαρχείο, Βούλα","lat":37.836284,"lon":23.766776},
+{"id":"dock:vari-voula-vouliagmeni:2","name":"Πλατεία Νυμφών, Βουλιαγμένη","lat":37.81281,"lon":23.782792},
+{"id":"dock:vari-voula-vouliagmeni:3","name":"Πλατεία Ιμίων, Βούλα","lat":37.840184,"lon":23.766322},
+{"id":"dock:vari-voula-vouliagmeni:4","name":"Πλατεία Σοφ. Βενιζέλου, Βούλα","lat":37.848952,"lon":23.76618},
+{"id":"dock:vari-voula-vouliagmeni:5","name":"Απέναντι από το Ασκληπιείο","lat":37.848376,"lon":23.752986,"capacity":5},
+{"id":"dock:vari-voula-vouliagmeni:6","name":"Πλατεία Βάρκιζας","lat":37.817758,"lon":23.801906}
+]},
+{"id":"elefsina","municipality":"Ελευσίνα","name":"E-Bike Sharing","source":"http://elefsina.gr/el/enarxi-leitoyrgias-systimatos-koinohriston-ilektrikon-podilaton-sto-dimo-eleysinas",
+"unplaced":["Πάρκο Μαγούλας"],
+"stations":[
+{"id":"dock:elefsina:1","name":"Πλατεία Ηρώων","lat":38.042629,"lon":23.540519},
+{"id":"dock:elefsina:2","name":"Πλατεία Ευμολπιδών","lat":38.043671,"lon":23.540469},
+{"id":"dock:elefsina:3","name":"Νικολαΐδου & Ίωνος Δραγούμη","lat":38.037685,"lon":23.537421},
+{"id":"dock:elefsina:4","name":"Πλατεία Λαού","lat":38.050474,"lon":23.53657}
+]},
+{"id":"papagou-cholargos","municipality":"Παπάγου - Χολαργός","name":"Κοινόχρηστα ποδήλατα","source":"https://menoumeholargo.gr/2026/04/sti-diathesi-ton-politon-ta-ilektrika-podilata-pics/",
+"unplaced":["Αθλητικό Κέντρο Χολαργού", "Αθλητικό Κέντρο Παπάγου"],
+"stations":[
+{"id":"dock:papagou-cholargos:1","name":"Δημαρχείο (Λ. Περικλέους 55)","lat":37.998063,"lon":23.800958},
+{"id":"dock:papagou-cholargos:2","name":"Μετρό Χολαργός","lat":38.00491,"lon":23.794708},
+{"id":"dock:papagou-cholargos:3","name":"Μετρό Εθνική Άμυνα","lat":37.999184,"lon":23.784475},
+{"id":"dock:papagou-cholargos:4","name":"Πλατεία Αγίου Γεωργίου, Παπάγου","lat":37.980789,"lon":23.791247},
+{"id":"dock:papagou-cholargos:5","name":"Πλατεία Ελευθερίας, Παπάγου","lat":37.990717,"lon":23.79821}
+]},
+{"id":"nikaia-rentis","municipality":"Νίκαια - Ρέντης","name":"E-Bike Sharing","source":"https://nikaia-rentis.gov.gr/αυτόματο-σύστημα-κοινόχρηστων-ποδηλ/",
+"unplaced":["Πλατεία Υγείας (Κρατικό Νοσοκομείο)", "2 more stations, not named in the list"],
+"stations":[
+{"id":"dock:nikaia-rentis:1","name":"Πλατεία Αγίου Ιωάννη Ρέντη","lat":37.961607,"lon":23.674406},
+{"id":"dock:nikaia-rentis:2","name":"Μετρό Νίκαια","lat":37.965751,"lon":23.64733},
+{"id":"dock:nikaia-rentis:3","name":"Κυρά της Ρω (Θεμιστόκλειο)","lat":37.959245,"lon":23.630281},
+{"id":"dock:nikaia-rentis:4","name":"Πολυχώρος Μάνος Λοΐζος","lat":37.974113,"lon":23.665244},
+{"id":"dock:nikaia-rentis:5","name":"Πλατεία Παπαρήγα (Αναλήψεως)","lat":37.98149,"lon":23.639952}
+]},
+{"id":"penteli","municipality":"Πεντέλη","name":"Bike Penteli","source":"https://penteli.gov.gr/koinoxrista_podilata/",
+"unplaced":["ΝΙΕΝ Μελισσίων (Κουντουριώτου)"],
+"stations":[
+{"id":"dock:penteli:1","name":"Πολιτιστικό Κέντρο Μελισσίων","lat":38.061343,"lon":23.836329},
+{"id":"dock:penteli:2","name":"Ζωοδόχος Πηγή, Μελίσσια","lat":38.051088,"lon":23.834516},
+{"id":"dock:penteli:3","name":"Κλειστό Γυμναστήριο Μελισσίων","lat":38.047826,"lon":23.829552},
+{"id":"dock:penteli:4","name":"Πλατεία Ηρώων Πολυτεχνείου, Νέα Πεντέλη","lat":38.058181,"lon":23.857987},
+{"id":"dock:penteli:5","name":"Δημαρχείο, Πεντέλη","lat":38.049455,"lon":23.868218}
+]},
+{"id":"salamina","municipality":"Σαλαμίνα","name":"E-Bike Sharing","source":"https://www.salamina.gr/schedio-kanonismou-leitourgias-systimatos-koinochriston-podilaton-dimou-salaminas/",
+"unplaced":["Πλατεία Παπανδρέου, Αμπελάκια", "Πλατεία Αγίου Νικολάου, Σελήνια", "Πλατεία Αιαντείου"],
+"stations":[
+{"id":"dock:salamina:1","name":"Πλατεία Ηρώων","lat":37.963179,"lon":23.49501,"capacity":10},
+{"id":"dock:salamina:2","name":"Πάρκο Παλουκίων","lat":37.963165,"lon":23.524982,"capacity":6}
+]},
+{"id":"nea-ionia","municipality":"Νέα Ιωνία","name":"Κοινόχρηστα ποδήλατα","source":"https://neaionia.gr/dimosieuseis/topothetithikan-oi-stathmoi-ilektrikon-podilaton-sti-nea-ionia-syntoma-sti-diathesi-tou-koinou",
+"unplaced":["Πλατεία Αλαΐας", "Πλατεία Αγίας Αναστασίας", "Πλατεία Καππαδοκίας"],
+"stations":[
+{"id":"dock:nea-ionia:1","name":"ΗΣΑΠ Νέα Ιωνία (Κάλβου)","lat":38.041673,"lon":23.754845},
+{"id":"dock:nea-ionia:2","name":"ΗΣΑΠ Πευκάκια (Λ. Ηρακλείου)","lat":38.037343,"lon":23.749843},
+{"id":"dock:nea-ionia:3","name":"Μουταλάσκη (9ο Δημοτικό)","lat":38.038224,"lon":23.766274},
+{"id":"dock:nea-ionia:4","name":"Πλατεία Οδυσσέα Ανδρούτσου","lat":38.03605,"lon":23.779163}
+]},
+{"id":"agios-dimitrios","municipality":"Άγιος Δημήτριος","name":"Κοινόχρηστα ποδήλατα","source":"https://pyrranews.gr/se-pliri-anaptyxi-to-systima-koinochriston-ilektrikon-podilaton-ston-dimo-agiou-dimitriou/",
+"unplaced":["Ανδρέα Παπανδρέου", "Πλατεία Παναγούλη (two squares have this name)", "Πλατεία Ζαλόγγου"],
+"stations":[
+{"id":"dock:agios-dimitrios:1","name":"Δημοτικό Στάδιο (Θεομήτορος)","lat":37.921467,"lon":23.722894}
+]},
+{"id":"kaisariani","municipality":"Καισαριανή","name":"E-Bike Sharing","source":"https://www.dimocracy.gr/dimoi/systima-koinochriston-podilaton-tou-dimou-kaisarianis-synechizetai-i-leitourgia-tou/",
+"stations":[
+{"id":"dock:kaisariani:1","name":"Αφετηρία 224","lat":37.96479,"lon":23.776456},
+{"id":"dock:kaisariani:2","name":"Πάρκο Άη Γιάννη","lat":37.96572,"lon":23.773094},
+{"id":"dock:kaisariani:3","name":"Ανατολικής Θράκης","lat":37.967222,"lon":23.76769},
+{"id":"dock:kaisariani:4","name":"Δημαρχείο (Φιλαδελφείας & Βρυούλων)","lat":37.968778,"lon":23.762177},
+{"id":"dock:kaisariani:5","name":"Σκοπευτήριο (Μουσείο)","lat":37.965519,"lon":23.759142},
+{"id":"dock:kaisariani:6","name":"Άγιος Νικόλαος","lat":37.969997,"lon":23.753297}
+]},
+{"id":"agia-varvara","municipality":"Αγία Βαρβάρα","name":"E-Bike Sharing","source":"https://agiavarvara.gr/koinochrista-ilektrika-podilata/",
+"stations":[
+{"id":"dock:agia-varvara:1","name":"Μετρό Αγία Βαρβάρα","lat":37.989966,"lon":23.659333},
+{"id":"dock:agia-varvara:2","name":"Παπαδιαμάντη & Υψηλάντη","lat":37.993878,"lon":23.652042},
+{"id":"dock:agia-varvara:3","name":"Ραιδεστού & Κομνηνού","lat":37.99377,"lon":23.662403},
+{"id":"dock:agia-varvara:4","name":"Πλατεία Βάρναλη","lat":37.98449,"lon":23.664351},
+{"id":"dock:agia-varvara:5","name":"Πάρκο Ελένη Φωκά","lat":37.98613,"lon":23.65868},
+{"id":"dock:agia-varvara:6","name":"Πλατεία Ελευθερίας","lat":37.989206,"lon":23.65363}
+]},
+{"id":"paiania","municipality":"Παιανία","name":"E-Bike Sharing","source":"https://www.irafina.gr/dorean-ilektrika-podilata-gia-tis-metakiniseis-dimoton-kai-episkepton-se-paiania-glyka-nera/",
+"unplaced":["Πλατεία Αττικής", "Πλατεία Βασιλέως Κωνσταντίνου", "Πλατεία Κορυτσάς"],
+"stations":[
+{"id":"dock:paiania:1","name":"2ο Λύκειο Γλυκών Νερών","lat":38.004774,"lon":23.851947}
+]},
+{"id":"keratsini-drapetsona","municipality":"Κερατσίνι - Δραπετσώνα","name":"easybike","source":"https://portnet.gr/pilotiki-dokimastiki-enarxi-leitourgias-systimatos-koinochriston-ilektrikon-podilaton-dimou-keratsiniou-drapetsonas/",
+"unplaced":["Λιπάσματα, Σιλό", "Λιπάσματα, Είσοδος 2", "Σελεπίτσαρι, Νότια Πύλη"],
+"stations":[
+{"id":"dock:keratsini-drapetsona:1","name":"Καστράκι","lat":37.947646,"lon":23.634987},
+{"id":"dock:keratsini-drapetsona:2","name":"Πάρκο Σελεπίτσαρι","lat":37.967054,"lon":23.629359}
+]}
+]}

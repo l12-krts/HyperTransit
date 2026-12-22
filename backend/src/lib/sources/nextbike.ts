@@ -1,6 +1,7 @@
 // Attica's public bike schemes with an open feed. AMCO runs them for the municipalities on nextbike's
 // platform, one GBFS v2 system each. Station info changes rarely; status every minute.
-// AMCO's newer "E-Bike Sharing" app (Megara, Ilion, Korydallos …) has no public feed.
+// The other municipalities (AMCO's "E-Bike Sharing" app, easybike) have no public feed: their stations
+// come from data/bike-stations.json, without counts.
 
 import { readFile } from "node:fs/promises";
 import path from "node:path";
@@ -45,12 +46,27 @@ export async function bikeStations(): Promise<BikeStation[]> {
   return all.flatMap((r) => (r.status === "fulfilled" ? r.value : []));
 }
 
+interface UnlistedScheme {
+  municipality: string;
+  name: string;
+  stations: { id: string; name: string; lat: number; lon: number; capacity?: number }[];
+}
+
 /** Docking stations whose place is known but whose bikes aren't counted anywhere public. */
 export function unlistedStations(): Promise<BikeStation[]> {
   return cached("bikes:static", 3600_000, async () => {
-    const file = JSON.parse(await readFile(path.join(process.cwd(), "data", "bike-stations.json"), "utf8")) as {
-      stations: { id: string; name: string; lat: number; lon: number; capacity: number; scheme?: string }[];
-    };
-    return file.stations.map((s) => ({ ...s, scheme: s.scheme ?? null, operator: null, bikes: 0, docks: 0, live: false }));
+    const file = path.join(process.cwd(), "data", "bike-stations.json");
+    const { schemes } = JSON.parse(await readFile(file, "utf8")) as { schemes: UnlistedScheme[] };
+    return schemes.flatMap(({ name, municipality, stations }) =>
+      stations.map((s) => ({
+        ...s,
+        capacity: s.capacity ?? null,
+        scheme: `${name} · ${municipality}`,
+        operator: null,
+        bikes: 0,
+        docks: 0,
+        live: false,
+      })),
+    );
   });
 }

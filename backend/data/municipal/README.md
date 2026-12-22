@@ -49,3 +49,19 @@ in `test/timetable.test.ts` check every file. All collected by hand on 2026-12-2
 - **Site didn't answer or had nothing**: Petroupoli, Penteli, Korydallos, Zografou.
 - **KTEL**: Lavrio, Sounio by the coast and Vilia - Erythres are suspended; Markopoulo - Porto Rafti has no
   published times; Chalkoutsi, Dilesi, Kalamos and Agioi Apostoloi stops have no published position.
+
+# Shared bikes
+
+`../bike-stations.json` holds the stations of schemes with no public live feed, one entry per municipality with
+the page its list came from. Positions are those of the named square, building or crossing in OpenStreetMap;
+a station whose position isn't certain is under `unplaced` and isn't shown. Checked on 2026-12-22.
+
+- **Live, from nextbike**: Glyfada, Alimos, Elliniko - Argyroupoli, Palaio Faliro.
+- **Athens**: about 50 docks are installed but there are no bikes. The tender for running it was awarded in
+  October 2026, and its document has the places only as a map image.
+- **Marousi**: only the 2013 scheme, which no longer runs. It joined the new programme; no stations published.
+- **Metamorfosi**: six stations installed, start not confirmed. **Fyli**: places published, start not confirmed.
+- **Withdrawn, suspended or never started**: Nea Smyrni, Ilioupoli, Aigaleo, Peristeri.
+- **No station list found**: Perama, Chaidari, Agia Paraskevi, Galatsi, Heraklio, Kifisia, Moschato - Tavros,
+  Nea Filadelfeia - Chalkidona, Filothei - Psychiko, Pallini, Piraeus, Mandra, Aspropyrgos and the rest of
+  East Attica.

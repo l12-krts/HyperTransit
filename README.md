@@ -46,6 +46,7 @@ their timetables run out, so `motis/extend.mjs` repeats the last known weeks (Su
 | railway.gov.gr stream | live Hellenic Train / Proastiakos GPS |
 | MOTIS (self-hosted) | trip planning with live delays, municipal and KTEL buses, shared bikes |
 | AMCO's schemes on nextbike (GBFS) | bikes and docks in Glyfada, Alimos, Elliniko - Argyroupoli and Palaio Faliro |
+| Municipalities, OpenStreetMap | e-bike stations of 25 more municipalities, without live counts, kept in `backend/data/bike-stations.json` with source and date |
 | Municipalities, KTEL Attikis, OpenStreetMap | municipal and regional bus lines, kept in `backend/data/municipal/` with source and date |
 | 3pi (Metamorfosi, Nea Ionia), topvision (Glyfada) | live municipal buses |
 | Nominatim (Athens-bounded) | place search — keeps Mapbox to map loads only |
