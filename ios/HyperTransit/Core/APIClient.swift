@@ -174,7 +174,7 @@ extension APIClient {
 
     func trains() async throws -> VehiclesResponse { try await send("/trains") }
     func alerts() async throws -> [ServiceAlert] { try await send("/alerts", as: AlertsResponse.self).alerts }
-    func bikes() async throws -> [BikeStation] { try await send("/bikes", as: BikesResponse.self).stations }
+    func bikes() async throws -> [BikeStation] { try await send("/bikes", query: ["all": "1"], as: BikesResponse.self).stations }
     func pointsOfService() async throws -> [PointOfService] { try await send("/pos", as: PosResponse.self).points }
 
     func searchPlaces(_ q: String, greek: Bool) async throws -> [Place] {

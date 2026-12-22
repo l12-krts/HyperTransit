@@ -1,0 +1,55 @@
+{
+"area":"Ελληνικό - Αργυρούπολη",
+"areaEn":"Elliniko - Argyroupoli",
+"operator":"Δήμος Ελληνικού - Αργυρούπολης",
+"operatorEn":"Municipality of Elliniko - Argyroupoli",
+"mode":"municipal",
+"sources":[{"name":"elliniko-argyroupoli.gr, municipal bus page","url":"https://www.elliniko-argyroupoli.gr/","checked":"2026-12-22"},{"name":"OpenStreetMap contributors (ODbL)","url":"https://www.openstreetmap.org/copyright","checked":"2026-12-22"}],
+"stops":{
+"muni:elliniko-argyroupoli:n2786681539":{"name":"ΣΤ. ΑΡΓΥΡΟΥΠΟΛΗ","lat":37.902912,"lon":23.746216,"nameEn":"ST. ARGYROUPOLI"},
+"muni:elliniko-argyroupoli:n2645443408":{"name":"ΠΛ. ΗΡΩΩΝ ΠΟΛΥΤΕΧΝΕΙΟΥ","lat":37.905597,"lon":23.750088,"nameEn":"PL. HROON POLYTEXNEIOY"},
+"muni:elliniko-argyroupoli:n11875101323":{"name":"Μ. ΓΕΡΟΥΛΑΝΟΥ","lat":37.907909,"lon":23.748693,"nameEn":"M. GEROULANOU"},
+"muni:elliniko-argyroupoli:n2786690169":{"name":"ΣΑΡΑΦΗ","lat":37.911175,"lon":23.749018,"nameEn":"SARAFI"},
+"muni:elliniko-argyroupoli:n11875101321":{"name":"1η ΔΙΓΕΝΗ ΑΚΡΙΤΑ","lat":37.911578,"lon":23.750752,"nameEn":"1ST DIGENI AKRITA"},
+"muni:elliniko-argyroupoli:n11875101319":{"name":"2η ΔΙΓΕΝΗ ΑΚΡΙΤΑ","lat":37.911451,"lon":23.753362,"nameEn":"2ND DIGENI AKRITA"},
+"muni:elliniko-argyroupoli:n11875101317":{"name":"3η ΔΙΓΕΝΗ ΑΚΡΙΤΑ","lat":37.911313,"lon":23.755853,"nameEn":"3RD DIGENI AKRITA"},
+"muni:elliniko-argyroupoli:n11875101315":{"name":"ΑΘΑΝΑΣΙΟΥ ΔΙΑΚΟΥ & ΔΙΓΕΝΗ ΑΚΡΙΤΑ","lat":37.911112,"lon":23.756817,"nameEn":"ATHANASIOU DIAKOU & DIGENI AKRITA"},
+"muni:elliniko-argyroupoli:n11875101313":{"name":"1η ΑΘΑΝΑΣΙΟΥ ΔΙΑΚΟΥ","lat":37.90958,"lon":23.75669,"nameEn":"1ST ATHANASIOU DIAKOU"},
+"muni:elliniko-argyroupoli:n11875101311":{"name":"2η ΑΘΑΝΑΣΙΟΥ ΔΙΑΚΟΥ","lat":37.907255,"lon":23.756475,"nameEn":"2ND ATHANASIOU DIAKOU"},
+"muni:elliniko-argyroupoli:n11875101309":{"name":"3η ΑΘΑΝΑΣΙΟΥ ΔΙΑΚΟΥ","lat":37.90507,"lon":23.756307,"nameEn":"3RD ATHANASIOU DIAKOU"},
+"muni:elliniko-argyroupoli:n11875101307":{"name":"4η ΑΘΑΝΑΣΙΟΥ ΔΙΑΚΟΥ","lat":37.902544,"lon":23.756126,"nameEn":"4TH ATHANASIOU DIAKOU"},
+"muni:elliniko-argyroupoli:n11875101305":{"name":"5η ΑΘΑΝΑΣΙΟΥ ΔΙΑΚΟΥ","lat":37.89969,"lon":23.757666,"nameEn":"5TH ATHANASIOU DIAKOU"},
+"muni:elliniko-argyroupoli:n11875101303":{"name":"6η ΑΘΑΝΑΣΙΟΥ ΔΙΑΚΟΥ","lat":37.898294,"lon":23.758952,"nameEn":"6TH ATHANASIOU DIAKOU"},
+"muni:elliniko-argyroupoli:n2645443445":{"name":"8η ΑΡΓΥΡΟΥΠΟΛΕΩΣ","lat":37.899196,"lon":23.757239,"nameEn":"8TH ARGYROYPOLEOS"},
+"muni:elliniko-argyroupoli:n2645443446":{"name":"7η ΑΡΓΥΡΟΥΠΟΛΕΩΣ","lat":37.902523,"lon":23.755495,"nameEn":"7TH ARGYROYPOLEOS"},
+"muni:elliniko-argyroupoli:n2645443447":{"name":"6η ΑΡΓΥΡΟΥΠΟΛΕΩΣ","lat":37.903911,"lon":23.754782,"nameEn":"6TH ARGYROYPOLEOS"},
+"muni:elliniko-argyroupoli:n2645443448":{"name":"ΑΛΕΞΙΟΥΠΟΛΕΩΣ","lat":37.906003,"lon":23.753144,"nameEn":"ALEXIOUPOLEOS"},
+"muni:elliniko-argyroupoli:n11875101301":{"name":"2η Λ. ΑΛΕΞΙΟΥΠΟΛΕΩΣ - ΠΛΑΤΕΙΑ","lat":37.906058,"lon":23.751326,"nameEn":"2ND L. ALEXIOUPOLEOS - PLATEIA"},
+"muni:elliniko-argyroupoli:n11875101299":{"name":"3η Λ. ΑΛΕΞΙΟΥΠΟΛΕΩΣ","lat":37.906097,"lon":23.748681,"nameEn":"3RD L. ALEXIOUPOLEOS"},
+"muni:elliniko-argyroupoli:n3286638961":{"name":"Λ. ΛΑΣΚΑΡΙΔΗ","lat":37.906362,"lon":23.74266,"nameEn":"L. LASKARIDI"},
+"muni:elliniko-argyroupoli:n3344177893":{"name":"ΙΠΠΟΚΡΑΤΟΥΣ","lat":37.908077,"lon":23.742134,"nameEn":"IPPOKRATOUS"},
+"muni:elliniko-argyroupoli:n3344177794":{"name":"ΦΙΛΕΛΛΗΝΩΝ","lat":37.909452,"lon":23.741631,"nameEn":"FILELLINON"},
+"muni:elliniko-argyroupoli:n11875101297":{"name":"ΑΓΙΟΣ ΓΕΩΡΓΙΟΣ","lat":37.910514,"lon":23.740005,"nameEn":"AGIOS GEORGIOS"},
+"muni:elliniko-argyroupoli:n11875101295":{"name":"ΚΕΦΑΛΛΗΝΙΑΣ","lat":37.912164,"lon":23.73906,"nameEn":"KEFALLINIAS"},
+"muni:elliniko-argyroupoli:n11875101292":{"name":"ΑΝΕΞΑΡΤΗΣΙΑΣ & ΚΡΗΤΗΣ","lat":37.915215,"lon":23.746345,"nameEn":"ANEXARTISIAS & KRITIS"},
+"muni:elliniko-argyroupoli:n2650559982":{"name":"ΠΛΑΤΕΙΑ ΑΝΕΞΑΡΤΗΣΙΑΣ","lat":37.914774,"lon":23.74973,"nameEn":"PLATEIA ANEXARTISIAS"},
+"muni:elliniko-argyroupoli:n2650559985":{"name":"3η ΑΡΓΥΡΟΥΠΟΛΕΩΣ","lat":37.911029,"lon":23.750143,"nameEn":"3RD ARGYROUPOLEOS"},
+"muni:elliniko-argyroupoli:n11875101290":{"name":"ΔΗΜΑΡΧΕΙΟ","lat":37.909444,"lon":23.751437,"nameEn":"DIMARCHEIO"},
+"muni:elliniko-argyroupoli:n2650559992":{"name":"5η ΑΡΓΥΡΟΥΠΟΛΕΩΣ","lat":37.906802,"lon":23.75318,"nameEn":"5TH ARGYROUPOLEOS"},
+"muni:elliniko-argyroupoli:n2645443410":{"name":"6η ΑΡΓΥΡΟΥΠΟΛΕΩΣ","lat":37.904071,"lon":23.754501,"nameEn":"6TH ARGYROYPOLEOS"},
+"muni:elliniko-argyroupoli:n2645443411":{"name":"7η ΑΡΓΥΡΟΥΠΟΛΕΩΣ","lat":37.901739,"lon":23.755699,"nameEn":"7TH ARGYROYPOLEOS"},
+"muni:elliniko-argyroupoli:n2645443412":{"name":"8η ΑΡΓΥΡΟΥΠΟΛΕΩΣ","lat":37.899747,"lon":23.75665,"nameEn":"8TH ARGYROYPOLEOS"},
+"muni:elliniko-argyroupoli:n11875101288":{"name":"ΚΟΛΥΜΒΗΤΗΡΙΟ","lat":37.898391,"lon":23.756917,"nameEn":"KOLYMVITIRIO"},
+"muni:elliniko-argyroupoli:n3344469694":{"name":"ΜΙΚΡΑΣ ΑΣΙΑΣ","lat":37.899707,"lon":23.754315,"nameEn":"MIKRAS ASIAS"},
+"muni:elliniko-argyroupoli:n3344456095":{"name":"7η ΑΡΓΥΡΟΥΠΟΛΕΩΣ","lat":37.900785,"lon":23.750255,"nameEn":"7TH ARGYROUPOLEOS"},
+"muni:elliniko-argyroupoli:n3344469895":{"name":"ΠΛΑΤΕΙΑ ΗΡΩΩΝ ΠΟΛΥΤΕΧΝΕΙΟΥ","lat":37.905097,"lon":23.750402,"nameEn":"PLATEIA IROON POLYTECHNEIOU"}
+},
+"lines":[
+{"id":"muni:elliniko-argyroupoli:1","label":"1","name":"Μετρό Αργυρούπολης - Άνω Αργυρούπολη","nameEn":"Argyroupoli metro - Ano Argyroupoli","color":"#D96B1A","patterns":[
+{"id":"muni:elliniko-argyroupoli:1:0","headsign":"ΑΝΩ ΑΡΓΥΡΟΥΠΟΛΗ (ΚΥΚΛΙΚΗ)","headsignEn":"ANO ARGYROUPOLI (LOOP)","direction":0,"stops":["muni:elliniko-argyroupoli:n2786681539","muni:elliniko-argyroupoli:n2645443408","muni:elliniko-argyroupoli:n11875101323","muni:elliniko-argyroupoli:n2786690169","muni:elliniko-argyroupoli:n11875101321","muni:elliniko-argyroupoli:n11875101319","muni:elliniko-argyroupoli:n11875101317","muni:elliniko-argyroupoli:n11875101315","muni:elliniko-argyroupoli:n11875101313","muni:elliniko-argyroupoli:n11875101311","muni:elliniko-argyroupoli:n11875101309","muni:elliniko-argyroupoli:n11875101307","muni:elliniko-argyroupoli:n11875101305","muni:elliniko-argyroupoli:n11875101303","muni:elliniko-argyroupoli:n2645443445","muni:elliniko-argyroupoli:n2645443446","muni:elliniko-argyroupoli:n2645443447","muni:elliniko-argyroupoli:n2645443448","muni:elliniko-argyroupoli:n11875101301","muni:elliniko-argyroupoli:n11875101299","muni:elliniko-argyroupoli:n2786681539"],"along":[0,743,1135,1671,1845,2075,2294,2405,2576,2835,3078,3358,3703,3894,4228,4629,4797,5098,5257,5537,6304],"minutes":[0.0,3.0,4.5,6.7,7.4,8.3,9.2,9.6,10.3,11.3,12.3,13.4,14.8,15.6,16.9,18.5,19.2,20.4,21.0,22.1,25.2],"timed":"estimate","trips":[{"days":"12345","at":["06:30","07:15","08:00","08:45","09:30","10:45","11:30","12:15","13:00","13:45","14:30","15:15","16:30","17:15","18:00","18:45"]}],"shape":[[23.74616,37.90292],[23.74586,37.90599],[23.74681,37.90597],[23.7469,37.90602],[23.7499,37.90599],[23.74994,37.90585],[23.75005,37.90572],[23.75036,37.90561],[23.75066,37.90568],[23.7508,37.90582],[23.75084,37.90597],[23.75078,37.90616],[23.75062,37.90629],[23.75043,37.90635],[23.75012,37.90629],[23.74666,37.90988],[23.74961,37.91166],[23.75689,37.91129],[23.75615,37.90263],[23.75676,37.9014],[23.75775,37.89962],[23.75843,37.89886],[23.75926,37.89803],[23.75844,37.89759],[23.75705,37.89932],[23.7542,37.90497],[23.75375,37.90597],[23.75365,37.90594],[23.75084,37.90597],[23.75075,37.9062],[23.75062,37.90629],[23.75043,37.90635],[23.75022,37.90633],[23.75005,37.90625],[23.74995,37.90613],[23.7499,37.90599],[23.7469,37.90602],[23.74677,37.90199],[23.74617,37.90193],[23.74611,37.90229],[23.74616,37.90292]]}
+]},
+{"id":"muni:elliniko-argyroupoli:2","label":"2","name":"Αγία Παρασκευή - Ελαιώνας - Μετρό Αργυρούπολης","nameEn":"Agia Paraskevi - Elaionas - Argyroupoli metro","color":"#D96B1A","patterns":[
+{"id":"muni:elliniko-argyroupoli:2:0","headsign":"ΕΛΑΙΩΝΑΣ (ΚΥΚΛΙΚΗ)","headsignEn":"ELAIONAS (LOOP)","direction":0,"stops":["muni:elliniko-argyroupoli:n2786681539","muni:elliniko-argyroupoli:n3286638961","muni:elliniko-argyroupoli:n3344177893","muni:elliniko-argyroupoli:n3344177794","muni:elliniko-argyroupoli:n11875101297","muni:elliniko-argyroupoli:n11875101295","muni:elliniko-argyroupoli:n11875101292","muni:elliniko-argyroupoli:n2650559982","muni:elliniko-argyroupoli:n2650559985","muni:elliniko-argyroupoli:n11875101290","muni:elliniko-argyroupoli:n2650559992","muni:elliniko-argyroupoli:n2645443410","muni:elliniko-argyroupoli:n2645443411","muni:elliniko-argyroupoli:n2645443412","muni:elliniko-argyroupoli:n11875101288","muni:elliniko-argyroupoli:n3344469694","muni:elliniko-argyroupoli:n3344456095","muni:elliniko-argyroupoli:n3344469895","muni:elliniko-argyroupoli:n11875101299","muni:elliniko-argyroupoli:n2786681539"],"along":[0,635,984,1210,1438,1734,2704,3047,3485,3695,4029,4351,4633,4870,5067,5527,6023,6502,6860,7627],"minutes":[0.0,2.5,3.9,4.8,5.8,6.9,10.8,12.2,13.9,14.8,16.1,17.4,18.5,19.5,20.3,22.1,24.1,26.0,27.4,30.5],"timed":"estimate","trips":[{"days":"12345","at":["06:30","07:15","08:00","08:45","09:30","10:15","11:00","11:45","12:30","13:00","13:45","14:30","15:15","16:30","17:15","18:00","18:45"]}],"shape":[[23.74616,37.90292],[23.74585,37.90607],[23.74528,37.90608],[23.74516,37.90604],[23.74097,37.90655],[23.74275,37.90901],[23.7408,37.90968],[23.74098,37.91014],[23.74088,37.91024],[23.73848,37.91081],[23.73908,37.91239],[23.74155,37.91181],[23.74288,37.91535],[23.74376,37.91517],[23.74465,37.91517],[23.74589,37.91527],[23.74979,37.91509],[23.74986,37.91506],[23.74982,37.91473],[23.7499,37.91441],[23.74951,37.91175],[23.75042,37.91084],[23.75299,37.90741],[23.75365,37.90594],[23.7565,37.9002],[23.75697,37.89927],[23.75746,37.89862],[23.75518,37.89741],[23.75456,37.89819],[23.75403,37.90057],[23.7524,37.90025],[23.75017,37.90029],[23.75036,37.90561],[23.75066,37.90568],[23.7508,37.90582],[23.75084,37.90597],[23.75078,37.90616],[23.75055,37.90632],[23.75032,37.90635],[23.75012,37.90629],[23.74995,37.90613],[23.7499,37.90599],[23.7469,37.90602],[23.74677,37.90199],[23.74617,37.90193],[23.74611,37.90229],[23.74616,37.90292]]}
+]}
+]
+}

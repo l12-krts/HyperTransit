@@ -7,6 +7,9 @@ export class UpstreamError extends Error {
   }
 }
 
+/** For small public servers: a plain client name is all they need. */
+export const PLAIN_AGENT = { "user-agent": "transit-client/1.0" };
+
 export async function fetchJson<T>(url: string, init: RequestInit & { timeoutMs?: number } = {}): Promise<T> {
   const { timeoutMs = 12_000, ...rest } = init;
   const res = await fetch(url, {

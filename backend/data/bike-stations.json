@@ -1,0 +1,13 @@
+{
+"source":"OpenStreetMap contributors (ODbL), https://www.openstreetmap.org/copyright",
+"checked":"2026-12-22",
+"note":"Docking stations with a known position but no public live feed. Names are the nearest street or stop.",
+"stations":[
+{"id":"osm-bike:13837041363","name":"Μεσογείων","lat":37.9898352,"lon":23.7700805,"capacity":6,"scheme":"AMCO e-bikes"},
+{"id":"osm-bike:13931106136","name":"Ευαγγελισμός","lat":37.9763708,"lon":23.7484512,"capacity":8},
+{"id":"osm-bike:13350860262","name":"Κωνσταντίνου Καραμανλή","lat":37.848376,"lon":23.752986,"capacity":5},
+{"id":"osm-bike:13363640284","name":"Πλατεία Αγίων Αναργύρων","lat":38.0280727,"lon":23.7184193,"capacity":9},
+{"id":"osm-bike:13624725042","name":"Δερβενακίων","lat":37.9509137,"lon":23.7359901,"capacity":6},
+{"id":"osm-bike:14004271962","name":"Δερβενακίων","lat":37.9508385,"lon":23.7355138,"capacity":6}
+]
+}

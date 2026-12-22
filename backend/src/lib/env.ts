@@ -25,7 +25,11 @@ export const env = {
   staseisUrl: process.env.STASEIS_URL ?? "https://transit.haroldpoi.dev",
   oasaUrl: process.env.OASA_URL ?? "https://telematics.oasa.gr/api/",
   railwayStreamUrl: process.env.RAILWAY_STREAM_URL ?? "https://railway.gov.gr/api/train-stream",
-  nextbikeUrl:
-    process.env.NEXTBIKE_URL ?? "https://gbfs.nextbike.net/maps/gbfs/v2/nextbike_gx/gbfs.json",
+  /** GBFS v2 systems, space-separated. Glyfada, Alimos, Elliniko - Argyroupoli and Palaio Faliro. */
+  bikeFeeds: (
+    process.env.BIKE_FEEDS ?? ["gx", "gv", "gu", "gy"].map((s) => `https://gbfs.nextbike.net/maps/gbfs/v2/nextbike_${s}/gbfs.json`).join(" ")
+  )
+    .split(/\s+/)
+    .filter(Boolean),
   overpassUrl: process.env.OVERPASS_URL ?? "https://overpass-api.de/api/interpreter",
 };

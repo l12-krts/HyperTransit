@@ -1,0 +1,53 @@
+{
+"area":"Λυκόβρυση - Πεύκη",
+"areaEn":"Lykovrysi - Pefki",
+"operator":"Δήμος Λυκόβρυσης - Πεύκης",
+"operatorEn":"Municipality of Lykovrysi - Pefki",
+"mode":"municipal",
+"sources":[{"name":"likovrisipefki.gr, timetable PDF","url":"https://www.likovrisipefki.gr/","checked":"2026-12-22"},{"name":"OpenStreetMap contributors (ODbL)","url":"https://www.openstreetmap.org/copyright","checked":"2026-12-22"}],
+"stops":{
+"muni:lykovrysi-pefki:n13759651203":{"name":"ΛΥΚΟΒΡΥΣΗ - ΔΗΜΑΡΧΕΙΟ","lat":38.068527,"lon":23.785839,"nameEn":"LYKOVRYSI - DIMARCHEIO"},
+"muni:lykovrysi-pefki:n13762139884":{"name":"ΑΙΟΛΟΥ & ΘΗΣΕΩΣ","lat":38.067026,"lon":23.791262,"nameEn":"AIOLOU & THISEOS"},
+"muni:lykovrysi-pefki:n13762139885":{"name":"ΚΑΡΑΓΙΩΡΓΑ 6","lat":38.065772,"lon":23.791507,"nameEn":"KARAGIORGA 6"},
+"muni:lykovrysi-pefki:n13763462786":{"name":"Μ. ΜΠΟΤΣΑΡΗ 42 (ΣΧΟΛΕΙΟ)","lat":38.063714,"lon":23.792242,"nameEn":"M. BOTSARI 42 (SCHOLEIO)"},
+"muni:lykovrysi-pefki:n2786682534":{"name":"ΔΗΜΟΚΡΑΤΙΑΣ 8","lat":38.064255,"lon":23.795138,"nameEn":"DIMOKRATIAS 8"},
+"muni:lykovrysi-pefki:n2786688626":{"name":"ΔΗΜΟΚΡΑΤΙΑΣ 36 (ΛΑΪΚΗ)","lat":38.065882,"lon":23.795607,"nameEn":"DIMOKRATIAS 36 (LAIKI)"},
+"muni:lykovrysi-pefki:n13762139888":{"name":"ΔΗΜΟΚΡΑΤΙΑΣ 61 (ΠΛΑΤΕΙΑ)","lat":38.065145,"lon":23.798609,"nameEn":"DIMOKRATIAS 61 (PLATEIA)"},
+"muni:lykovrysi-pefki:n13762139889":{"name":"ΠΙΝΔΟΥ 13","lat":38.064476,"lon":23.800469,"nameEn":"PINDOU 13"},
+"muni:lykovrysi-pefki:n13762139890":{"name":"ΠΙΝΔΟΥ 8 & ΑΙΣΩΠΟΥ","lat":38.065204,"lon":23.801843,"nameEn":"PINDOU 8 & AISOPOU"},
+"muni:lykovrysi-pefki:n13762139891":{"name":"ΑΡΕΩΣ 34 (ΗΣΑΠ ΚΑΤ)","lat":38.066475,"lon":23.79927,"nameEn":"AREOS 34 (ISAP KAT)"},
+"muni:lykovrysi-pefki:n13762139892":{"name":"ΠΛΑΣΤΗΡΑ 22 (1ο ΚΑΠΗ)","lat":38.064264,"lon":23.797687,"nameEn":"PLASTIRA 22 (1ST KAPI)"},
+"muni:lykovrysi-pefki:n13762139893":{"name":"ΠΛΑΣΤΗΡΑ & Π. ΜΕΛΑ (ΛΑΪΚΗ)","lat":38.062046,"lon":23.796235,"nameEn":"PLASTIRA & P. MELA (LAIKI)"},
+"muni:lykovrysi-pefki:n13762139897":{"name":"ΠΛΑΣΤΗΡΑ & ΕΙΡΗΝΗΣ","lat":38.059667,"lon":23.795071,"nameEn":"PLASTIRA & EIRINIS"},
+"muni:lykovrysi-pefki:n13762139898":{"name":"ΕΛ. ΒΕΝΙΖΕΛΟΥ 4 (ΠΛΑΤΕΙΑ)","lat":38.058622,"lon":23.793046,"nameEn":"EL. VENIZELOU 4 (PLATEIA)"},
+"muni:lykovrysi-pefki:n13762139899":{"name":"ΔΑΓΚΛΗ 20","lat":38.056041,"lon":23.792231,"nameEn":"DAGKLI 20"},
+"muni:lykovrysi-pefki:n13762139900":{"name":"ΕΛ. ΒΕΝΙΖΕΛΟΥ 17 (ΔΗΜΑΡΧΕΙΟ)","lat":38.052233,"lon":23.789514,"nameEn":"EL. VENIZELOU 17 (DIMARCHEIO)"},
+"muni:lykovrysi-pefki:n2786685585":{"name":"ΚΟΡΙΝΘΟΥ 4","lat":38.052366,"lon":23.785377,"nameEn":"KORINTHOU 4"},
+"muni:lykovrysi-pefki:n13762164803":{"name":"ΑΓΩΝΙΣΤΩΝ 59","lat":38.051776,"lon":23.785577,"nameEn":"AGONISTON 59"},
+"muni:lykovrysi-pefki:n12421853947":{"name":"ΒΥΡΩΝΟΣ 19","lat":38.050397,"lon":23.790163,"nameEn":"VYRONOS 19"},
+"muni:lykovrysi-pefki:n13759651204":{"name":"ΝΕΡΑΤΖΙΩΤΙΣΣΑ (ΗΣΑΠ)","lat":38.045679,"lon":23.793342,"nameEn":"NERATZIOTISSA (ISAP)"},
+"muni:lykovrysi-pefki:n13763462787":{"name":"ΝΕΡΑΤΖΙΩΤΙΣΣΗΣ (ΥΠΟΥΡΓΕΙΟ)","lat":38.046976,"lon":23.789314,"nameEn":"NERATZIOTISSIS (YPOURGEIO)"},
+"muni:lykovrysi-pefki:n13763462789":{"name":"ΡΕΑΣ","lat":38.049883,"lon":23.787528,"nameEn":"REAS"},
+"muni:lykovrysi-pefki:n13763462788":{"name":"ΨΑΡΩΝ","lat":38.050021,"lon":23.789586,"nameEn":"PSARON"},
+"muni:lykovrysi-pefki:n2786695064":{"name":"ΧΡ. ΣΜΥΡΝΗΣ 62","lat":38.051911,"lon":23.790702,"nameEn":"CHR. SMYRNIS 62"},
+"muni:lykovrysi-pefki:n2786695418":{"name":"ΧΡ. ΣΜΥΡΝΗΣ 41-43","lat":38.057332,"lon":23.793864,"nameEn":"CHR. SMYRNIS 41-43"},
+"muni:lykovrysi-pefki:n9542936134":{"name":"ΧΡ. ΣΜΥΡΝΗΣ 12","lat":38.058526,"lon":23.793391,"nameEn":"CHR. SMYRNIS 12"},
+"muni:lykovrysi-pefki:n13762164801":{"name":"ΕΛ. ΒΕΝΙΖΕΛΟΥ 61 (ΣΧΟΛΕΙΑ)","lat":38.052984,"lon":23.786068,"nameEn":"EL. VENIZELOU 61 (SCHOLEIA)"},
+"muni:lykovrysi-pefki:n13764159221":{"name":"ΚΟΡΙΝΘΟΥ 4","lat":38.054209,"lon":23.787599,"nameEn":"KORINTHOU 4"},
+"muni:lykovrysi-pefki:n13764159223":{"name":"ΑΓΩΝΙΣΤΩΝ 30","lat":38.057148,"lon":23.788177,"nameEn":"AGONISTON 30"},
+"muni:lykovrysi-pefki:n2786695124":{"name":"ΑΓΩΝΙΣΤΩΝ 40","lat":38.059231,"lon":23.789222,"nameEn":"11TH AMAROYSIOY"},
+"muni:lykovrysi-pefki:n2786695316":{"name":"ΑΓΩΝΙΣΤΩΝ 10","lat":38.059037,"lon":23.790684,"nameEn":"12TH AMAROYSIOY"},
+"muni:lykovrysi-pefki:n12112183393":{"name":"Λ. ΕΙΡΗΝΗΣ 41 (ΣΧΟΛΕΙΑ)","lat":38.060397,"lon":23.79412,"nameEn":"L. EIRINIS 41 (SCHOLEIA)"},
+"muni:lykovrysi-pefki:n13764263050":{"name":"ΚΩΝ/ΛΕΩΣ 14","lat":38.067143,"lon":23.795882,"nameEn":"KON/LEOS 14"},
+"muni:lykovrysi-pefki:n13764263051":{"name":"ΚΩΝ/ΛΕΩΣ 51 & 25ης ΜΑΡΤΙΟΥ","lat":38.068505,"lon":23.795224,"nameEn":"KON/LEOS 51 & 25TH MARTIOU"},
+"muni:lykovrysi-pefki:n2786688378":{"name":"25ης ΜΑΡΤΙΟΥ 28 & ΑΡΓΥΡΟΚΑΣΤΡΟΥ","lat":38.069166,"lon":23.791659,"nameEn":"25TH MARTIOU 28 & ARGYROKASTROU"},
+"muni:lykovrysi-pefki:n13764263053":{"name":"ΔΑΣΟΥΣ 1 (ΗΛΙΑΚΟ ΧΩΡΙΟ)","lat":38.069763,"lon":23.789312,"nameEn":"DASOUS 1 (ILIAKO CHORIO)"},
+"muni:lykovrysi-pefki:n13764263054":{"name":"ΑΓ. ΠΑΡΑΣΚΕΥΗΣ 20 (ΚΟΛΥΜΒΗΤΗΡΙΟ - ΚΑΠΗ)","lat":38.070417,"lon":23.787346,"nameEn":"AG. PARASKEVIS 20 (KOLYMVITIRIO - KAPI)"}
+},
+"lines":[
+{"id":"muni:lykovrysi-pefki:1","label":"1","name":"Λυκόβρυση - Πεύκη - Σταθμός Νερατζιώτισσας","nameEn":"Lykovrysi - Pefki - Neratziotissa station","color":"#D96B1A","patterns":[
+{"id":"muni:lykovrysi-pefki:1:0","headsign":"ΝΕΡΑΤΖΙΩΤΙΣΣΑ","headsignEn":"NERATZIOTISSA","direction":0,"stops":["muni:lykovrysi-pefki:n13759651203","muni:lykovrysi-pefki:n13762139884","muni:lykovrysi-pefki:n13762139885","muni:lykovrysi-pefki:n13763462786","muni:lykovrysi-pefki:n2786682534","muni:lykovrysi-pefki:n2786688626","muni:lykovrysi-pefki:n13762139888","muni:lykovrysi-pefki:n13762139889","muni:lykovrysi-pefki:n13762139890","muni:lykovrysi-pefki:n13762139891","muni:lykovrysi-pefki:n13762139892","muni:lykovrysi-pefki:n13762139893","muni:lykovrysi-pefki:n13762139897","muni:lykovrysi-pefki:n13762139898","muni:lykovrysi-pefki:n13762139899","muni:lykovrysi-pefki:n13762139900","muni:lykovrysi-pefki:n2786685585","muni:lykovrysi-pefki:n13762164803","muni:lykovrysi-pefki:n12421853947","muni:lykovrysi-pefki:n13759651204"],"along":[0,621,791,1095,1429,1614,1926,2105,2350,2674,2976,3254,3539,3791,4089,4576,5058,5224,5663,6917],"minutes":[0.0,4.0,5.0,6.0,7.3,8.0,9.0,10.0,11.0,13.0,14.0,15.0,16.0,18.0,19.0,20.0,21.0,22.0,24.0,27.0],"timed":"official","trips":[{"days":"12345","at":["06:35","07:35","08:35","09:35","10:35","12:35","13:35","14:35","15:35","16:35"]}],"shape":[[23.78584,38.06853],[23.78576,38.06832],[23.78832,38.06752],[23.78873,38.06735],[23.78918,38.06707],[23.78926,38.06714],[23.78937,38.06764],[23.79085,38.06753],[23.79087,38.06739],[23.79193,38.06637],[23.79097,38.06495],[23.79082,38.06491],[23.79171,38.06391],[23.79195,38.06379],[23.79246,38.06367],[23.79284,38.06366],[23.79488,38.06339],[23.79565,38.06614],[23.7959,38.06611],[23.80121,38.06423],[23.80205,38.06432],[23.80183,38.06508],[23.80194,38.06594],[23.79898,38.06653],[23.79757,38.06406],[23.79702,38.06337],[23.79536,38.06059],[23.79517,38.06019],[23.79504,38.05951],[23.79312,38.05917],[23.79273,38.05706],[23.7925,38.05643],[23.79235,38.05619],[23.79087,38.05438],[23.78914,38.05163],[23.78836,38.05209],[23.78689,38.05276],[23.786,38.05301],[23.78536,38.05228],[23.78503,38.05212],[23.78488,38.0521],[23.78481,38.05204],[23.78482,38.05194],[23.78494,38.05186],[23.78509,38.0519],[23.78514,38.052],[23.78527,38.05198],[23.78666,38.05113],[23.7873,38.05092],[23.78801,38.05081],[23.78895,38.05075],[23.79025,38.05038],[23.79113,38.0502],[23.79481,38.04987],[23.7951,38.05048],[23.79717,38.04991],[23.79464,38.04694],[23.79334,38.04568]]},
+{"id":"muni:lykovrysi-pefki:1:1","headsign":"ΛΥΚΟΒΡΥΣΗ","headsignEn":"LYKOVRYSI","direction":1,"stops":["muni:lykovrysi-pefki:n13759651204","muni:lykovrysi-pefki:n13763462787","muni:lykovrysi-pefki:n13763462789","muni:lykovrysi-pefki:n13763462788","muni:lykovrysi-pefki:n2786695064","muni:lykovrysi-pefki:n2786695418","muni:lykovrysi-pefki:n9542936134","muni:lykovrysi-pefki:n13762139899","muni:lykovrysi-pefki:n13762139900","muni:lykovrysi-pefki:n13762164801","muni:lykovrysi-pefki:n13764159221","muni:lykovrysi-pefki:n13764159223","muni:lykovrysi-pefki:n2786695124","muni:lykovrysi-pefki:n2786695316","muni:lykovrysi-pefki:n12112183393","muni:lykovrysi-pefki:n2786682534","muni:lykovrysi-pefki:n2786688626","muni:lykovrysi-pefki:n13762139888","muni:lykovrysi-pefki:n13762139889","muni:lykovrysi-pefki:n13762139890","muni:lykovrysi-pefki:n13762139891","muni:lykovrysi-pefki:n13764263050","muni:lykovrysi-pefki:n13764263051","muni:lykovrysi-pefki:n2786688378","muni:lykovrysi-pefki:n13764263053","muni:lykovrysi-pefki:n13764263054","muni:lykovrysi-pefki:n13759651203"],"along":[0,391,856,1109,1342,2005,2268,2581,3068,3453,3656,4021,4399,4528,4928,5366,5552,5863,6042,6288,6611,6917,7090,7428,7692,7955,8235],"minutes":[0.0,1.0,2.0,3.0,5.0,6.0,7.0,8.0,9.0,10.0,11.0,12.0,13.0,14.0,16.0,19.0,20.0,22.0,23.0,24.0,25.0,26.0,27.0,27.0,28.0,30.0,31.0],"timed":"official","trips":[{"days":"12345","at":["07:02","08:02","09:02","10:02","11:02","13:02","14:02","15:02","16:02","17:02"]}],"shape":[[23.79334,38.04568],[23.79324,38.04563],[23.79299,38.04562],[23.79104,38.04616],[23.79047,38.04639],[23.78878,38.04723],[23.78829,38.04753],[23.7875,38.04807],[23.78654,38.04885],[23.78796,38.05033],[23.78943,38.04966],[23.78983,38.05057],[23.79077,38.0521],[23.79457,38.05865],[23.79303,38.05847],[23.79273,38.05706],[23.7925,38.05643],[23.79235,38.05619],[23.79087,38.05438],[23.78914,38.05163],[23.78836,38.05209],[23.78689,38.05276],[23.786,38.05301],[23.78632,38.0534],[23.78748,38.05412],[23.78809,38.05461],[23.78868,38.05582],[23.78868,38.05601],[23.78815,38.05688],[23.78829,38.0582],[23.78794,38.05824],[23.78821,38.05947],[23.79036,38.0591],[23.79264,38.05906],[23.79358,38.05918],[23.79356,38.05931],[23.79396,38.06012],[23.79452,38.06166],[23.79499,38.06385],[23.79565,38.06614],[23.7959,38.06611],[23.80121,38.06423],[23.80205,38.06432],[23.80183,38.06508],[23.80194,38.06594],[23.79563,38.06719],[23.79515,38.06874],[23.79482,38.06869],[23.79446,38.06871],[23.79193,38.0691],[23.79137,38.06914],[23.79056,38.0691],[23.78928,38.06929],[23.78935,38.07055],[23.78656,38.07033],[23.78584,38.06853]]}
+]}
+]
+}

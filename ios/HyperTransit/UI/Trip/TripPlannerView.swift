@@ -61,7 +61,7 @@ struct TripPlannerView: View {
                 modeFilters
                 Toggle(isOn: $options.bike) {
                     HStack {
-                        Label("nextbike legs", systemImage: "bicycle")
+                        Label("Shared bike legs", systemImage: "bicycle")
                         InfoTip(text: "Ride shared bikes to or from stops")
                     }
                 }

@@ -3,16 +3,19 @@
 //   stasy:*        → staseis schedule estimates (metro/tram have no public GPS)
 //   proastiakos:*  → staseis suburban (GPS from railway.gov.gr)
 //   ose:*          → railway.gov.gr stream directly
+//   muni:*, ktel:* → the municipality's own live system, else the published timetable
 
 import { mergeArrivals, resolveArrivals, timetableRoutes } from "./arrivals";
 import { haversine } from "./geo";
 import { nowSec } from "./http";
+import { isLocal, localArrivals, localVehicles } from "./sources/municipal";
 import * as oasa from "./sources/oasa";
 import * as staseis from "./sources/staseis";
 import { trainVehicles } from "./sources/railway";
 import type { Arrival, Stop, Vehicle, VehiclesResponse } from "./types";
 
 export async function vehiclesForLine(lineId: string): Promise<VehiclesResponse> {
+  if (isLocal(lineId)) return localVehicles(lineId);
   const now = nowSec();
   if (lineId.startsWith("oasa:")) {
     try {
@@ -46,6 +49,7 @@ export function allTrains(): VehiclesResponse {
 }
 
 export async function arrivalsForStop(stopId: string): Promise<{ stop: Stop | null; arrivals: Arrival[] }> {
+  if (isLocal(stopId)) return localArrivals(stopId);
   const base = await staseis.stopDetail(stopId);
   if (!stopId.startsWith("oasa:") || !base.stop) return base;
 

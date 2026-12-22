@@ -190,3 +190,25 @@ struct DroppedPinMarker: View {
         withAnimation(.interpolatingSpring(mass: 1, stiffness: 420, damping: 9.5)) { angle = 0 }
     }
 }
+
+/// Bubble over a tapped bike station: its name, the scheme it belongs to, and what it has now.
+struct BikeCallout: View {
+    let station: BikeStation
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(station.name).font(.subheadline.weight(.semibold))
+            if let scheme = station.scheme { Text(scheme).font(.caption).foregroundStyle(.secondary) }
+            Label(station.availability, systemImage: "bicycle").font(.caption.weight(.medium))
+        }
+        .lineLimit(1)
+        .fixedSize()
+        .padding(.horizontal, 12)
+        .padding(.vertical, 8)
+        .background(.regularMaterial, in: .rect(cornerRadius: 14, style: .continuous))
+        .shadow(color: .black.opacity(0.2), radius: 6, y: 2)
+        .padding(.bottom, 14) // clears the station's own dot
+        .allowsHitTesting(false)
+        .accessibilityElement(children: .combine)
+    }
+}

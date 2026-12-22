@@ -1,8 +1,9 @@
 // Trip planning. Primary: our self-hosted MOTIS (OASA + STASY + OSE GTFS, staseis GTFS-RT,
-// OSM street graph, nextbike GBFS). Fallback: staseis-rt's planner. Both normalize to `Itinerary`.
+// municipal and KTEL buses, OSM street graph, shared bikes). Fallback: staseis-rt's planner. Both normalize to `Itinerary`.
 
 import { env } from "./env";
 import { HttpError, UpstreamError } from "./http";
+import { localLines, localStops } from "./sources/municipal";
 import * as staseis from "./sources/staseis";
 import type { Line, Mode, Stop } from "./types";
 
@@ -12,7 +13,7 @@ export interface PlanQuery {
   time?: number; // unix seconds
   arriveBy?: boolean;
   modes?: Mode[]; // allowed transit modes; empty = all
-  bike?: boolean; // allow nextbike legs
+  bike?: boolean; // allow shared-bike legs
   n?: number;
 }
 
@@ -41,6 +42,8 @@ export interface Leg {
   stops: number | null;
   shape: [number, number][]; // [lon, lat]
   steps: { turn: string; street: string; distanceM: number }[];
+  /** Bike legs: whose bikes they are, "Bike Sharing Glyfada". */
+  scheme?: string | null;
 }
 
 export interface Itinerary {
@@ -139,7 +142,7 @@ interface MotisLeg {
   routeId?: string;
   intermediateStops?: unknown[];
   legGeometry?: { points: string; precision?: number };
-  rental?: unknown;
+  rental?: { systemName?: string };
   steps?: { relativeDirection?: string; streetName?: string; distance?: number }[];
 }
 
@@ -172,20 +175,22 @@ function mapMotisLeg(l: MotisLeg): Leg {
       street: s.streetName ?? "",
       distanceM: Math.round(s.distance ?? 0),
     })),
+    ...(l.rental && { scheme: l.rental.systemName ?? null }),
   };
 }
 
 // Our MOTIS datasets (motis/config.yml) and where their stops live in the app's catalog.
-const DATASETS: Record<string, string> = { oasa: "oasa:", stasy: "stasy:", ose: "proastiakos:" };
+// "local" is built from data/municipal, so its ids are the app's own already.
+const DATASETS: Record<string, string> = { oasa: "oasa:", stasy: "stasy:", ose: "proastiakos:", local: "" };
 
 /** The app's stop for a MOTIS stop: same GTFS id where the catalog kept it, else the nearest of that network. */
 export function catalogStop(p: MotisPlace, mode: string, stops: Map<string, Stop>): string | null {
   const i = p.stopId?.indexOf("_") ?? -1;
   const prefix = DATASETS[p.stopId?.slice(0, i) ?? ""];
-  if (!prefix) return null;
+  if (prefix === undefined) return null;
   const id = prefix + p.stopId!.slice(i + 1);
   if (stops.has(id)) return id;
-  if (prefix === "oasa:") return null;
+  if (prefix === "oasa:" || prefix === "") return null;
   let best: string | null = null;
   let bestM = 300;
   for (const s of stops.values()) {
@@ -207,7 +212,8 @@ async function toCatalog(l: MotisLeg, leg: Leg, lines: Line[], stops: Map<string
       (await staseis.extraLineForTrain(null, l.routeShortName)) ??
       (ends.includes("Χαλκίδα") ? "proastiakos:CHALKIDA" : ends.includes("Κιάτο") && ends.includes("Πειραιάς") ? "proastiakos:KIATO" : null);
     line = lines.find((x) => x.id === id);
-  } else line = lines.find((x) => x.id.startsWith(`${set}:`) && x.label === l.routeShortName);
+  } else if (set === "local") line = lines.find((x) => `local_${x.id}` === l.routeId);
+  else line = lines.find((x) => x.id.startsWith(`${set}:`) && x.label === l.routeShortName);
   return {
     ...leg,
     mode: line?.mode ?? leg.mode,
@@ -242,7 +248,10 @@ async function planMotis(q: PlanQuery): Promise<PlanResult> {
   };
   const all = [...(d.itineraries ?? []), ...(d.direct ?? [])];
   // Names and badges are a nicety: a catalog outage must not cost the route.
-  const [lines, stopList] = await Promise.all([staseis.lines().catch(() => []), staseis.allStops().catch(() => [])]);
+  const [lines, stopList] = await Promise.all([
+    Promise.all([staseis.lines().catch(() => []), localLines().catch(() => [])]).then((x) => x.flat()),
+    Promise.all([staseis.allStops().catch(() => []), localStops().catch(() => [])]).then((x) => x.flat()),
+  ]);
   const stops = new Map(stopList.map((s) => [s.id, s]));
   return {
     planner: "motis",

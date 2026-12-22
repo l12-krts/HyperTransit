@@ -12,6 +12,8 @@ echo "→ Timetables: OSY buses (data.gov.gr; a zip despite the .rar name), Hell
 get input/oasa.zip "https://data.gov.gr/dataset/fb049bb1-aea6-4443-95fa-8b941dd6a057/resource/119db488-16ea-4c76-b560-41c472872390/download/osy_gtfs.rar" & oasa=$!
 get input/ose.zip "https://jbb.ghsq.de/gtfs/gr-hellenic-train.gtfs.zip" & ose=$!
 (cd ../backend && node scripts/build-gtfs.mjs ../motis/input/stasy.zip) & stasy=$!
+# Dates are written out for as long as the routing covers, with a few to spare.
+(cd ../backend && node scripts/build-local-gtfs.mjs ../motis/input/local.zip 100)
 if [[ ! -f input/attica.osm.pbf ]]; then
   echo "→ OSM: Greece extract, clipped to Attica"
   get input/greece.osm.pbf https://download.geofabrik.de/europe/greece-latest.osm.pbf

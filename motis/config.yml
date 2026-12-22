@@ -21,11 +21,22 @@ timetable:
       path: input/stasy.zip
     ose:
       path: input/ose.zip
+    # Municipal buses and KTEL Attikis, built from backend/data/municipal.
+    local:
+      path: input/local.zip
 
 gbfs:
   feeds:
-    nextbike:
+    # AMCO's schemes on nextbike: Glyfada, Alimos, Elliniko - Argyroupoli, Palaio Faliro.
+    # Keep in step with bikeFeeds in backend/src/lib/env.ts.
+    glyfada:
       url: https://gbfs.nextbike.net/maps/gbfs/v2/nextbike_gx/gbfs.json
+    alimos:
+      url: https://gbfs.nextbike.net/maps/gbfs/v2/nextbike_gv/gbfs.json
+    elliniko:
+      url: https://gbfs.nextbike.net/maps/gbfs/v2/nextbike_gu/gbfs.json
+    faliro:
+      url: https://gbfs.nextbike.net/maps/gbfs/v2/nextbike_gy/gbfs.json
 
 street_routing: true
 osr_footpath: true

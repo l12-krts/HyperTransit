@@ -20,6 +20,8 @@ struct TransitMapView: View {
     @State private var network = NetworkGeo.empty
     @State private var busStops = FeatureCollection(features: [])
     @State private var bikes = FeatureCollection(features: [])
+    @State private var bikeStations: [BikeStation] = []
+    @State private var selectedBike: BikeStation?
     @State private var tickets = FeatureCollection(features: [])
     /// Rail station markers by every member stop id (a cluster covers a metro + Proastiakos pair).
     @State private var stationsByMember: [String: StationMarker] = [:]
@@ -62,6 +64,15 @@ struct TransitMapView: View {
                     .ignoreCameraPadding(true)
                     .variableAnchors([ViewAnnotationAnchorConfig(anchor: .center)])
                 }
+                // The tapped bike station: its scheme and what it has now.
+                if showBikes, let b = selectedBike {
+                    MapViewAnnotation(coordinate: b.coordinate) {
+                        BikeCallout(station: b).id(b.id)
+                    }
+                    .allowOverlap(true)
+                    .ignoreCameraPadding(true)
+                    .variableAnchors([ViewAnnotationAnchorConfig(anchor: .bottom)])
+                }
                 // A dropped pin or a place from search.
                 if let pin = pinCoordinate {
                     MapViewAnnotation(coordinate: pin) {
@@ -100,10 +111,11 @@ struct TransitMapView: View {
             .onLayerTapGesture("bus-stops") { feature, _ in tapStop(feature) }
             .onLayerTapGesture("focus-stops") { feature, _ in tapStop(feature) }
             .onLayerTapGesture("vehicle-body") { feature, _ in tapVehicle(feature) }
-            .onLayerTapGesture("bike-stations") { _, _ in Haptics.tap(); return true }
+            .onLayerTapGesture("bike-stations") { feature, _ in tapBike(feature) }
             .onMapLongPressGesture { ctx in dropPin(ctx, map: proxy.map) }
             .gestureHandlers(MapGestureHandlers(onBegin: { _ in inertia.attach(to: proxy.map) }))
             .onMapTapGesture { _ in
+                if selectedBike != nil { selectedBike = nil }
                 if selectedVehicle != nil { withAnimation(.snappy) { selectedVehicle = nil } }
             }
             .onStyleLoaded { _ in
@@ -354,7 +366,8 @@ struct TransitMapView: View {
         CircleLayer(id: "bike-stations", source: "bikes")
             .slot(.top)
             .minZoom(12)
-            .circleColor(Exp(.switchCase) { Exp(.gt) { Exp(.get) { "bikes" }; 0 }; "#34C759"; "#8E8E93" })
+            // Green: has bikes. Gray: empty. Blue: nobody publishes its count.
+            .circleColor(Exp(.switchCase) { Exp(.lt) { Exp(.get) { "bikes" }; 0 }; "#5B8DEF"; Exp(.gt) { Exp(.get) { "bikes" }; 0 }; "#34C759"; "#8E8E93" })
             .circleRadius(9)
             .circleStrokeColor(.white)
             .circleStrokeWidth(2)
@@ -496,9 +509,10 @@ struct TransitMapView: View {
 
     private func loadBikes() async {
         guard showBikes, let list = try? await APIClient.shared.bikes() else { return }
+        bikeStations = list
         bikes = FeatureCollection(features: list.map { b in
             var f = Feature(geometry: .point(Point(CLLocationCoordinate2D(latitude: b.lat, longitude: b.lon))))
-            f.properties = ["id": .string(b.id), "name": .string(b.name), "bikes": .number(Double(b.bikes))]
+            f.properties = ["id": .string(b.id), "name": .string(b.name), "bikes": .number(b.hasCounts ? Double(b.bikes) : -1)]
             return f
         })
     }
@@ -582,6 +596,13 @@ struct TransitMapView: View {
         else { return false }
         Haptics.select()
         withAnimation(.snappy) { selectedVehicle = v }
+        return true
+    }
+
+    private func tapBike(_ feature: QueriedFeature) -> Bool {
+        guard case .string(let id)? = feature.feature.properties?["id"], let b = bikeStations.first(where: { $0.id == id }) else { return false }
+        Haptics.select()
+        selectedBike = selectedBike?.id == id ? nil : b
         return true
     }
 

@@ -171,7 +171,7 @@ struct StationPage: View {
                         infoRow(symbol: p.kind == .card ? "person.text.rectangle" : "storefront", title: p.name, detail: p.note)
                     }
                     ForEach(bikes.prefix(2)) { b in
-                        infoRow(symbol: "bicycle", title: b.name, detail: String(localized: "\(b.bikes) bikes · \(b.docks) docks"))
+                        infoRow(symbol: "bicycle", title: b.name, detail: [b.scheme, b.availability].compactMap(\.self).joined(separator: " · "))
                     }
                 }
             }
@@ -265,8 +265,8 @@ struct DeparturesBoard: View {
         var id: String { "\(line)|\(headsign)" }
     }
 
-    private var groups: [DepartureGroup] {
-        let horizon = Date().addingTimeInterval(90 * 60).timeIntervalSince1970
+    private func groups(within minutes: Double) -> [DepartureGroup] {
+        let horizon = Date().addingTimeInterval(minutes * 60).timeIntervalSince1970
         let soon = arrivals.filter { $0.at < horizon && $0.at > Date().timeIntervalSince1970 - 30 }
         let grouped = Dictionary(grouping: soon) { "\($0.line)|\($0.headsign ?? "")" }
         return grouped.map { key, value in
@@ -277,16 +277,20 @@ struct DeparturesBoard: View {
     }
 
     var body: some View {
+        let soon = groups(within: 90)
+        // A KTEL or municipal stop can go hours without a bus: then the next ones show, with their time.
+        let shown = soon.isEmpty ? groups(within: 24 * 60) : soon
         VStack(alignment: .leading, spacing: 10) {
             SectionTitle(title: "Departures", trailing: AnyView(VehicleKindLegend()))
             Card {
                 if loading {
                     ProgressView().frame(maxWidth: .infinity).padding()
-                } else if groups.isEmpty {
-                    Text("No departures in the next 90 min")
-                        .font(.subheadline).foregroundStyle(.secondary).padding(12)
                 } else {
-                    ForEach(groups) { g in
+                    if soon.isEmpty {
+                        Text("No departures in the next 90 min")
+                            .font(.subheadline).foregroundStyle(.secondary).padding(12)
+                    }
+                    ForEach(shown) { g in
                         let line = model.catalog.line(g.line)
                         CardRow {
                             if let line { model.openLine(line) }

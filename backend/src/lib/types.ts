@@ -1,9 +1,9 @@
-// Normalized schema served to the iOS app. Every upstream source maps into these.
+// Normalized schema served to the apps. Every upstream source maps into these.
 
 export type Mode = "metro" | "tram" | "suburban" | "rail" | "bus" | "trolley" | "municipal";
 
 export interface Line {
-  id: string; // "oasa:040", "stasy:M1", "proastiakos:CHALKIDA", "muni:athens:1"
+  id: string; // "oasa:040", "stasy:M1", "proastiakos:CHALKIDA", "muni:marousi:10", "ktel:marathon"
   mode: Mode;
   label: string;
   name: string;
@@ -11,6 +11,11 @@ export interface Line {
   color: string;
   textColor: string;
   source: string;
+  /** Who runs it and what to know about its times; only on lines from data/municipal. */
+  operator?: string;
+  operatorEn?: string;
+  note?: string;
+  noteEn?: string;
 }
 
 export interface Pattern {
@@ -115,6 +120,11 @@ export interface BikeStation {
   bikes: number;
   docks: number;
   capacity: number | null;
+  /** The scheme it belongs to: "Bike Sharing Glyfada". */
+  scheme?: string | null;
+  operator?: string | null;
+  /** false: the place is known but nobody publishes its bikes, so `bikes` and `docks` mean nothing. */
+  live?: boolean;
 }
 
 export interface PointOfService {

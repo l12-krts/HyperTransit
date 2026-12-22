@@ -207,7 +207,9 @@ struct AboutView: View {
         Source("MOTIS", "Trip planning", "https://github.com/motis-project/motis"),
         Source("OpenStreetMap", "Places, indoor maps", "https://www.openstreetmap.org/copyright"),
         Source("Nominatim", "Place search", "https://nominatim.org"),
-        Source("nextbike", "Bike sharing", "https://www.nextbike.net"),
+        Source("AMCO / nextbike", "Bike sharing", "https://www.nextbike.net"),
+        Source("Municipalities of Attica", "Municipal bus timetables", "https://www.openstreetmap.org/copyright"),
+        Source("KTEL Attikis", "Regional bus timetables", "http://ktelattikis.gr"),
         Source("Growthfund Open Data", "Ticket points, lifts (CC BY 4.0)", "https://catalog.growthfund.gr"),
         Source("Mapbox", "Base map", "https://www.mapbox.com/about/maps/"),
     ]

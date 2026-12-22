@@ -872,12 +872,12 @@
         }
       }
     },
-    "Municipal data is being collected": {
+    "Municipal bus timetables": {
       "localizations": {
         "el": {
           "stringUnit": {
             "state": "translated",
-            "value": "Τα δημοτικά δεδομένα συλλέγονται"
+            "value": "Ωράρια δημοτικών λεωφορείων"
           }
         }
       }
@@ -982,12 +982,22 @@
         }
       }
     },
-    "No municipal lines yet": {
+    "No live bike count": {
       "localizations": {
         "el": {
           "stringUnit": {
             "state": "translated",
-            "value": "Δεν υπάρχουν ακόμη δημοτικές γραμμές"
+            "value": "Χωρίς ζωντανό αριθμό ποδηλάτων"
+          }
+        }
+      }
+    },
+    "No municipal lines found": {
+      "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Δεν βρέθηκαν δημοτικές γραμμές"
           }
         }
       }
@@ -1092,6 +1102,16 @@
         }
       }
     },
+    "Regional bus timetables": {
+      "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ωράρια υπεραστικών λεωφορείων"
+          }
+        }
+      }
+    },
     "Remove": {
       "localizations": {
         "el": {
@@ -1122,12 +1142,12 @@
         }
       }
     },
-    "Ride a nextbike to %@": {
+    "Ride a shared bike to %@": {
       "localizations": {
         "el": {
           "stringUnit": {
             "state": "translated",
-            "value": "Με nextbike ως %@"
+            "value": "Με κοινόχρηστο ποδήλατο ως %@"
           }
         }
       }
@@ -1278,6 +1298,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ρυθμίσεις"
+          }
+        }
+      }
+    },
+    "Shared bike legs": {
+      "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Τμήματα με κοινόχρηστο ποδήλατο"
+          }
+        }
+      }
+    },
+    "Shared bikes": {
+      "localizations": {
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Κοινόχρηστα ποδήλατα"
           }
         }
       }
@@ -1618,16 +1658,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Οχήματα σε κίνηση: %lld"
-          }
-        }
-      }
-    },
-    "nextbike legs": {
-      "localizations": {
-        "el": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Τμήματα με nextbike"
           }
         }
       }

@@ -46,10 +46,16 @@ struct Line: Codable, Identifiable, Hashable, Sendable {
     let color: String
     let textColor: String
     let source: String
+    /// Who runs it and what to know about its times (municipal and KTEL lines).
+    let `operator`: String?
+    let operatorEn: String?
+    let note: String?
+    let noteEn: String?
 
     init(id: String, mode: Mode, label: String, name: String, nameEn: String?, color: String, textColor: String, source: String) {
         (self.id, self.mode, self.label, self.name, self.nameEn) = (id, mode, label, name, nameEn)
         (self.color, self.textColor, self.source) = (color, textColor, source)
+        (self.operator, operatorEn, note, noteEn) = (nil, nil, nil, nil)
     }
 
     /// Tolerant: one odd line upstream (missing label, unknown mode) must not empty the whole list.
@@ -65,9 +71,15 @@ struct Line: Codable, Identifiable, Hashable, Sendable {
         color = ((try? c.decodeIfPresent(String.self, forKey: .color)) ?? nil) ?? "#6B7280"
         textColor = ((try? c.decodeIfPresent(String.self, forKey: .textColor)) ?? nil) ?? "#FFFFFF"
         source = ((try? c.decodeIfPresent(String.self, forKey: .source)) ?? nil) ?? ""
+        self.operator = (try? c.decodeIfPresent(String.self, forKey: .operator)) ?? nil
+        operatorEn = (try? c.decodeIfPresent(String.self, forKey: .operatorEn)) ?? nil
+        note = (try? c.decodeIfPresent(String.self, forKey: .note)) ?? nil
+        noteEn = (try? c.decodeIfPresent(String.self, forKey: .noteEn)) ?? nil
     }
 
     func displayName(greek: Bool) -> String { greek ? name : (nameEn ?? name) }
+    func displayOperator(greek: Bool) -> String? { greek ? self.operator : (operatorEn ?? self.operator) }
+    func displayNote(greek: Bool) -> String? { greek ? note : (noteEn ?? note) }
     var tint: Color { Color(hex: color) }
     var foreground: Color { Color(hex: textColor) }
 }
@@ -227,6 +239,16 @@ struct BikeStation: Codable, Identifiable, Hashable, Sendable {
     let bikes: Int
     let docks: Int
     let capacity: Int?
+    /// The scheme's own name: "Bike Sharing Glyfada".
+    let scheme: String?
+    /// false: the station is there, but nobody publishes how many bikes it has.
+    let live: Bool?
+
+    var hasCounts: Bool { live ?? true }
+    var coordinate: CLLocationCoordinate2D { .init(latitude: lat, longitude: lon) }
+    var availability: String {
+        hasCounts ? String(localized: "\(bikes) bikes · \(docks) docks") : String(localized: "No live bike count")
+    }
 }
 
 struct PointOfService: Codable, Identifiable, Hashable, Sendable {
@@ -363,6 +385,8 @@ struct Leg: Codable, Hashable, Identifiable, Sendable {
     let stops: Int?
     let shape: [[Double]]
     let steps: [Step]
+    /// Bike legs: whose bikes they are.
+    let scheme: String?
 
     var id: String { "\(kind.rawValue)-\(Int(departAt))-\(line ?? "")" }
     var transitMode: Mode? { Mode(rawValue: mode) }

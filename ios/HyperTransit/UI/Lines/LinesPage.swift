@@ -14,7 +14,7 @@ struct LinesWindow: View {
         guard !query.isEmpty else { return all }
         let q = GreekText.fold(query)
         let label = query.uppercased()
-        return all.filter { $0.label.uppercased().hasPrefix(label) || GreekText.fold("\($0.name) \($0.nameEn ?? "")").contains(q) }
+        return all.filter { $0.label.uppercased().hasPrefix(label) || GreekText.fold("\($0.name) \($0.nameEn ?? "") \($0.operator ?? "") \($0.operatorEn ?? "")").contains(q) }
     }
 
     /// Lines grouped by the first character of their number: digits, then Latin, then Greek.
@@ -57,9 +57,7 @@ struct LinesWindow: View {
 
                 if lines.isEmpty {
                     ContentUnavailableView {
-                        Label(mode == .municipal ? LocalizedStringKey("No municipal lines yet") : LocalizedStringKey("No lines"), systemImage: mode.symbol)
-                    } description: {
-                        if mode == .municipal { Text("Municipal data is being collected") }
+                        Label(mode == .municipal ? LocalizedStringKey("No municipal lines found") : LocalizedStringKey("No lines"), systemImage: mode.symbol)
                     }
                     .listRowSeparator(.hidden)
                 } else {
@@ -103,9 +101,15 @@ struct LinesWindow: View {
         } label: {
             HStack(spacing: 12) {
                 LineBadge(line)
-                Text(line.displayName(greek: Locale.prefersGreek))
-                    .font(.subheadline)
-                    .lineLimit(2)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(line.displayName(greek: Locale.prefersGreek))
+                        .font(.subheadline)
+                        .lineLimit(2)
+                    // Many municipalities have a line 1.
+                    if let op = line.displayOperator(greek: Locale.prefersGreek) {
+                        Text(op).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                    }
+                }
                 Spacer(minLength: 0)
                 if model.isFavorite(.line, line.id) {
                     Image(systemName: "star.fill").font(.caption).foregroundStyle(.yellow)
@@ -191,6 +195,11 @@ struct LineDetailView: View {
                     }
                     .listRowBackground(Color.clear)
                     liveRow(line)
+                    if let note = line.displayNote(greek: Locale.prefersGreek) {
+                        Label(note, systemImage: "info.circle").font(.footnote).foregroundStyle(.secondary)
+                    }
+                } footer: {
+                    if let op = line.displayOperator(greek: Locale.prefersGreek) { Text(op) }
                 }
             }
             if let detail {

@@ -5,7 +5,7 @@ name: Directions (MOTIS)
 on:
   push:
     branches: [main, "ci/motis"]
-    paths: ["motis/**", ".github/workflows/motis.yml"]
+    paths: ["motis/**", "backend/data/municipal/**", "backend/scripts/build-local-gtfs.mjs", ".github/workflows/motis.yml"]
   schedule:
     - cron: "17 3 1,15 * *"
   workflow_dispatch:

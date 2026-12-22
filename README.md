@@ -44,7 +44,10 @@ their timetables run out, so `motis/extend.mjs` repeats the last known weeks (Su
 | OASA Telematics (HTTPS) | live bus/trolley GPS, stop predictions |
 | staseis-rt | line catalog + colors, shapes, metro/tram schedule estimates, alerts, fallback planner |
 | railway.gov.gr stream | live Hellenic Train / Proastiakos GPS |
-| MOTIS (self-hosted) | trip planning with live delays + nextbike |
+| MOTIS (self-hosted) | trip planning with live delays, municipal and KTEL buses, shared bikes |
+| AMCO's schemes on nextbike (GBFS) | bikes and docks in Glyfada, Alimos, Elliniko - Argyroupoli and Palaio Faliro |
+| Municipalities, KTEL Attikis, OpenStreetMap | municipal and regional bus lines, kept in `backend/data/municipal/` with source and date |
+| 3pi (Metamorfosi, Nea Ionia), topvision (Glyfada) | live municipal buses |
 | Nominatim (Athens-bounded) | place search — keeps Mapbox to map loads only |
 | Overpass / OSM | place details, photos, station indoor data |
 | growthfund open data | ticket points, card points, Line 1 lifts, STASY GTFS |
@@ -72,5 +75,5 @@ the map draws placeholders. KTEL and municipal icons are original SVGs.
 - Backend: built and tested against live upstreams.
 - iOS: written against Mapbox Maps 11.37 / iOS 26 APIs but **not yet compiled** (no Mac here) —
   the first CI run is the compile check.
-- Municipal buses: no public feeds exist; add curated lines under `backend/data/municipal/`.
+- Municipal buses and KTEL: what is covered, what isn't and why is in `backend/data/municipal/README.md`.
 - OSE timetable routing needs a Transitland API key (`TRANSITLAND_API_KEY`).

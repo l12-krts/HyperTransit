@@ -84,8 +84,8 @@ private struct LegRow: View {
                         Text("\(DepartureFormat.duration(Int(leg.arriveAt - leg.departAt))) · \(DepartureFormat.distance(leg.distanceM ?? 0))")
                             .font(.caption).foregroundStyle(.secondary)
                     case .bike:
-                        Text("Ride a nextbike to \(name(leg.to))").font(.subheadline.weight(.semibold))
-                        Text(DepartureFormat.duration(Int(leg.arriveAt - leg.departAt))).font(.caption).foregroundStyle(.secondary)
+                        Text("Ride a shared bike to \(name(leg.to))").font(.subheadline.weight(.semibold))
+                        Text(verbatim: [DepartureFormat.duration(Int(leg.arriveAt - leg.departAt)), leg.scheme].compactMap(\.self).joined(separator: " · ")).font(.caption).foregroundStyle(.secondary)
                     case .ride:
                         HStack(spacing: 6) {
                             LineBadge(label: leg.lineLabel ?? "?", color: leg.tint, text: leg.textColor.map { Color(hex: $0) } ?? .white, compact: true)

@@ -13,7 +13,7 @@ struct MoreMenu: View {
         Menu {
             Section("Map layers") {
                 Toggle(isOn: $showBusStops) { Label("Bus stops", systemImage: "bus") }
-                Toggle(isOn: $showBikes) { Label("nextbike", systemImage: "bicycle") }
+                Toggle(isOn: $showBikes) { Label("Shared bikes", systemImage: "bicycle") }
                 Toggle(isOn: $showTickets) { Label("Tickets & lifts", systemImage: "ticket") }
                 Toggle(isOn: $show3D) { Label("3D buildings", systemImage: "building.2") }
             }

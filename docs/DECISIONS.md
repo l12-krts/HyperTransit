@@ -66,7 +66,9 @@ From the 2026-12-19 interview. Change these only after asking.
 - Pin any vehicle to the Dynamic Island.
 
 ## Municipal buses
-- Athens municipality, Piraeus / south suburbs, north suburbs.
+- Every municipality of Attica whose lines can be placed on the map from a public source; nothing is guessed.
+- No times published → the line shows its route and stops, and says so.
+- KTEL Attikis sits with the buses under the badge "ΚΤΕΛ": it has no line numbers.
 
 ## Look & feel
 - Accent: **system blue**. Line colors stay official.
