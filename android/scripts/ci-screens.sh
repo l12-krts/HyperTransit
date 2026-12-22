@@ -208,8 +208,13 @@ if [ -z "${SCREENS:-}" ] && [[ "$part" == all || "$part" == live ]]; then
     for card in walk wait ride ride-timetable ride-long ride-late track track-south; do
       launch "live:$card"
       sleep 6
-      adb shell cmd statusbar expand-notifications
-      sleep 4
+      # Right after a launch the shade can stay shut.
+      for _ in 1 2 3 4; do
+        adb shell cmd statusbar expand-notifications
+        sleep 4
+        adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+        adb exec-out cat /sdcard/ui.xml | grep -q 'resource-id="com.android.systemui:id/notification_stack_scroller"' && break
+      done
       snap "live-$look-$card"
       # Greek is there for the texts; how it closes is the same.
       if [ "$look" != el ]; then
@@ -223,7 +228,8 @@ if [ -z "${SCREENS:-}" ] && [[ "$part" == all || "$part" == live ]]; then
 fi
 
 adb logcat -d -v time | grep -vE ' [VD]/' > "$out/logcat.txt"
-if grep -E 'FATAL EXCEPTION|Fatal signal|ANR in gr\.hypertransit' "$out/logcat.txt"; then failed=1; fi
+# The emulator's own screen recorder sometimes crashes; that says nothing about the app.
+if grep -E 'FATAL EXCEPTION|Fatal signal|ANR in gr\.hypertransit' "$out/logcat.txt" | grep -v '(screenrecord)'; then failed=1; fi
 grep -A25 'FATAL EXCEPTION' "$out/logcat.txt" | head -80
 grep -E ' [EW]/(HyperTransit|Mapbox)' "$out/logcat.txt" | cut -c1-300 | sort -k3 | uniq -c -f2 | head -40
 exit $failed
