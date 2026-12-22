@@ -2,6 +2,9 @@ package gr.hypertransit.app
 
 import android.app.Activity
 import android.content.Context
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.clearText
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -36,6 +39,7 @@ import gr.hypertransit.app.core.userMessage
 import gr.hypertransit.app.system.LiveTracker
 import java.io.File
 import java.util.UUID
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -108,6 +112,9 @@ class AppModel(private val context: Context, private val args: LaunchArgs = Laun
     var detent: Detent by mutableStateOf(Detent.COLLAPSED)
         private set
 
+    /** What is typed in the panel's search field. */
+    val searchText = TextFieldState()
+
     /** The full-screen Lines window. */
     var linesOpen: Boolean by mutableStateOf(false)
 
@@ -166,7 +173,7 @@ class AppModel(private val context: Context, private val args: LaunchArgs = Laun
     fun bootstrap() {
         api.onUnauthorized = { scope.launch { signOut() } }
         val token = args.demoToken?.takeIf { it.isNotEmpty() } ?: session.token
-        if (token == null) {
+        if (token == null || args.screen == "signin") {
             auth = AuthState.SignedOut
             return
         }
@@ -181,7 +188,9 @@ class AppModel(private val context: Context, private val args: LaunchArgs = Laun
                 auth = AuthState.SignedIn(User(email = ""))
                 location.start()
                 catalog.load()
-            } catch (_: ApiException) {
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
                 signOut()
             }
         }
@@ -201,12 +210,11 @@ class AppModel(private val context: Context, private val args: LaunchArgs = Laun
         } catch (e: ApiException.Transport) {
             Haptics.warning()
             authError = "${context.getString(R.string.server_named, api.host)}: ${e.message}"
-        } catch (e: ApiException) {
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
             Haptics.warning()
             authError = e.userMessage(context)
-        } catch (e: GoogleSignIn.Failure) {
-            Haptics.warning()
-            authError = e.message
         }
     }
 
@@ -215,7 +223,11 @@ class AppModel(private val context: Context, private val args: LaunchArgs = Laun
         api.token = null
         live.endTrip()
         live.unpin()
+        // Forgets the picked account, so the next sign-in asks again.
+        scope.launch { google.clear() }
         linesOpen = false
+        selectedVehicle = null
+        searchText.clearText()
         navigate(emptyList())
         detent = Detent.COLLAPSED
         savedPlaces = emptyList()
@@ -468,8 +480,8 @@ class AppModel(private val context: Context, private val args: LaunchArgs = Laun
     /**
      * Opens a screen right after launch, same names as the iOS app's -HTScreen: home, panel, lines,
      * profile, alerts, about, plan, whitelist, line:<id>, line:<id>~1 (second variant), station:<id>,
-     * stop:<id>, indoor:<id>, pin:<lat>,<lon>, search:<text> is handled by the panel. Add @collapsed to
-     * drop the sheet after, or @closed to go back to the plain map after.
+     * stop:<id>, indoor:<id>, pin:<lat>,<lon>, search:<text>, signin (see [bootstrap]). Add @collapsed
+     * to drop the sheet after, or @closed to go back to the plain map after.
      */
     private suspend fun openScreenshotRoute() {
         val name = args.screen?.takeIf { it.isNotEmpty() } ?: return
@@ -479,6 +491,10 @@ class AppModel(private val context: Context, private val args: LaunchArgs = Laun
         if (screen.startsWith("st")) while (!catalog.isLoaded || catalog.stops.isEmpty()) delay(200)
         when (screen.substringBefore(":")) {
             "panel" -> moveSheet(Detent.MEDIUM)
+            "search" -> {
+                searchText.setTextAndPlaceCursorAtEnd(arg)
+                moveSheet(Detent.LARGE)
+            }
             "lines" -> {
                 delay(1000)
                 linesOpen = true
