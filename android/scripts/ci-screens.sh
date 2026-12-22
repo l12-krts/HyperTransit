@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Opens the app's screens in a running emulator and saves a screenshot of each.
-# Usage: DEMO_TOKEN=… android/scripts/ci-screens.sh <app-debug.apk> <output dir>
+# Usage: DEMO_TOKEN=… android/scripts/ci-screens.sh <app-screens.apk> <output dir>
 #
 # SCREENS: space-separated names of AppModel.openScreenshotRoute(). Options go in front, joined by
 # commas: "dark/home", "el/line:oasa:314", "dark,el/panel"; "video/pin:37.98,23.73" also records it.
@@ -37,7 +37,7 @@ statusbar() {
 }
 
 launch() { # screen, or "signin"
-  local extras=(--es HTBackendURL "http://127.0.0.1:$port")
+  local extras=(--es HTBackendURL "http://127.0.0.1:$port" --es HTMapLight "${light:-day}")
   [ "$1" = signin ] || extras+=(--es HTDemoToken "$DEMO_TOKEN" --es HTScreen "$1")
   adb shell am force-stop "$pkg"
   adb shell am start -W -n "$pkg/.MainActivity" "${extras[@]}" | grep -E '^(Status|TotalTime|Error)' | tr '\n' ' '
@@ -57,6 +57,7 @@ for item in ${SCREENS:-$default}; do
   options=",${item%"$screen"}"
   options="${options%/},"
   case "$options" in *,dark,*) night=yes ;; *) night=no ;; esac
+  [ "$night" = yes ] && light=auto || light=day
   case "$options" in *,el,*) locale=el ;; *) locale=en-US ;; esac
   adb shell am force-stop "$pkg"
   adb shell cmd uimode night "$night" >/dev/null
@@ -77,6 +78,41 @@ for item in ${SCREENS:-$default}; do
   fi
   echo "$item → $name.png"
 done
+
+# A walk through the app by touch, on video: the sheet's three heights, scrolling, a page and back,
+# a long press on the map, the Lines window, and the system's back gesture out of each.
+if [ -z "${SCREENS:-}" ]; then
+  adb shell am force-stop "$pkg"
+  light=day
+  adb shell cmd uimode night no >/dev/null
+  adb shell cmd locale set-app-locales "$pkg" --locales en-US >/dev/null
+  adb shell screenrecord --time-limit 60 /sdcard/tour.mp4 & rec=$!
+  launch home
+  sleep 8
+  t=0
+  step() { # name, then an "input" command
+    t=$((t + 1))
+    adb shell input "${@:2}"
+    sleep 2.5
+    adb exec-out screencap -p > "$out/tour-$(printf '%02d' $t)-$1.png"
+  }
+  step drag-to-medium swipe 402 1610 402 1000 250
+  step drag-to-large swipe 402 1000 402 300 250
+  step scrolled swipe 402 1400 402 700 300
+  step back-to-pill keyevent BACK
+  step long-press-pin swipe 402 700 402 700 900
+  step pin-back keyevent BACK
+  step pin-pill swipe 402 1000 402 1650 250
+  step lines-window tap 80 164
+  step line-from-window tap 300 590
+  step line-back keyevent BACK
+  wait "$rec"
+  adb pull /sdcard/tour.mp4 "$out/tour.mp4" >/dev/null
+  if [ -z "$(adb shell pidof "$pkg")" ]; then
+    failed=1
+    echo "::error::the app stopped during the tour"
+  fi
+fi
 
 adb logcat -d -v time | grep -vE ' [VD]/' > "$out/logcat.txt"
 if grep -E 'FATAL EXCEPTION|Fatal signal|ANR in gr\.hypertransit' "$out/logcat.txt"; then failed=1; fi

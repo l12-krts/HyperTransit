@@ -18,8 +18,8 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
-        val args = if (BuildConfig.DEBUG) {
-            LaunchArgs(intent.getStringExtra("HTBackendURL"), intent.getStringExtra("HTDemoToken"), intent.getStringExtra("HTScreen"))
+        val args = if (BuildConfig.LAUNCH_ARGS) {
+            LaunchArgs(intent.getStringExtra("HTBackendURL"), intent.getStringExtra("HTDemoToken"), intent.getStringExtra("HTScreen"), intent.getStringExtra("HTMapLight"))
         } else {
             LaunchArgs()
         }

@@ -55,7 +55,7 @@ jobs:
           [ -n "$GOOGLE_WEB_CLIENT_ID" ] || echo "::warning::GOOGLE_WEB_CLIENT_ID secret is empty: sign-in will say it is not configured"
 
       - name: Build, lint and unit tests
-        run: ./gradlew :app:assembleDebug :app:lintDebug :app:testDebugUnitTest --console=plain --continue
+        run: ./gradlew :app:assembleDebug :app:assembleRelease :app:assembleScreens :app:lintDebug :app:testDebugUnitTest --console=plain --continue
 
       - uses: actions/upload-artifact@v7
         with:
@@ -63,6 +63,20 @@ jobs:
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 30
+
+      # Smaller and much smoother than the debug build: the one to use every day.
+      - uses: actions/upload-artifact@v7
+        with:
+          name: HyperTransit-android-release
+          path: android/app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error
+          retention-days: 30
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: screens-apk
+          path: android/app/build/outputs/apk/screens/app-screens.apk
+          retention-days: 1
 
       - uses: actions/upload-artifact@v7
         if: failure()
@@ -90,7 +104,7 @@ jobs:
 
       - uses: actions/download-artifact@v8
         with:
-          name: HyperTransit-android-debug
+          name: screens-apk
           path: apk
 
       - name: Start the backend on the runner
@@ -133,9 +147,10 @@ jobs:
           profile: pixel_7
           cores: 4
           ram-size: 4096M
-          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none
+          # The plain SwiftShader renderer has too few shader uniforms for Mapbox: it leaves out every line.
+          emulator-options: -no-window -gpu swangle_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none
           disable-animations: false
-          script: bash android/scripts/ci-screens.sh apk/app-debug.apk shots
+          script: bash android/scripts/ci-screens.sh apk/app-screens.apk shots
 
       - name: Backend log
         if: always()

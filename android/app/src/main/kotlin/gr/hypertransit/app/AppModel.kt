@@ -23,6 +23,7 @@ import gr.hypertransit.app.core.LatLon
 import gr.hypertransit.app.core.Line
 import gr.hypertransit.app.core.LineDetail
 import gr.hypertransit.app.core.LocationService
+import gr.hypertransit.app.core.MapLight
 import gr.hypertransit.app.core.Pattern
 import gr.hypertransit.app.core.Place
 import gr.hypertransit.app.core.SavedPlace
@@ -171,6 +172,7 @@ class AppModel(private val context: Context, private val args: LaunchArgs = Laun
     // Session
 
     fun bootstrap() {
+        args.mapLight?.let { settings.mapLight = MapLight.of(it) }
         api.onUnauthorized = { scope.launch { signOut() } }
         val token = args.demoToken?.takeIf { it.isNotEmpty() } ?: session.token
         if (token == null || args.screen == "signin") {

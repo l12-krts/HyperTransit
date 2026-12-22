@@ -53,13 +53,27 @@ android {
 
     buildTypes {
         val key = signingConfigs.findByName("app") ?: signingConfigs.getByName("debug")
-        debug { signingConfig = key }
+        debug {
+            signingConfig = key
+            buildConfigField("boolean", "LAUNCH_ARGS", "true")
+        }
         release {
             signingConfig = key
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            buildConfigField("boolean", "LAUNCH_ARGS", "false")
         }
+        // The release build, but able to open a given screen on a local backend: for CI screenshots.
+        create("screens") {
+            initWith(getByName("release"))
+            buildConfigField("boolean", "LAUNCH_ARGS", "true")
+        }
+    }
+
+    sourceSets.getByName("screens") {
+        manifest.srcFile("src/debug/AndroidManifest.xml")
+        res.directories.add("src/debug/res")
     }
 
     buildFeatures {
