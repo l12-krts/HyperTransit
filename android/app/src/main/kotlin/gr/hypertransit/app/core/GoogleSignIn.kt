@@ -2,9 +2,12 @@ package gr.hypertransit.app.core
 
 import android.app.Activity
 import android.content.Context
+import android.content.MutableContextWrapper
+import androidx.credentials.ClearCredentialStateRequest
 import androidx.credentials.CredentialManager
 import androidx.credentials.CustomCredential
 import androidx.credentials.GetCredentialRequest
+import androidx.credentials.exceptions.ClearCredentialException
 import androidx.credentials.exceptions.GetCredentialCancellationException
 import androidx.credentials.exceptions.GetCredentialException
 import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
@@ -30,7 +33,8 @@ class GoogleSignIn(private val context: Context) {
             .addCredentialOption(GetSignInWithGoogleOption.Builder(clientId).build())
             .build()
         val credential = try {
-            CredentialManager.create(activity).getCredential(activity, request).credential
+            // The wrapper keeps the library from holding on to a destroyed activity.
+            CredentialManager.create(context).getCredential(MutableContextWrapper(activity), request).credential
         } catch (_: GetCredentialCancellationException) {
             return null
         } catch (e: GetCredentialException) {
@@ -43,6 +47,15 @@ class GoogleSignIn(private val context: Context) {
             GoogleIdTokenCredential.createFrom(credential.data).idToken
         } catch (_: GoogleIdTokenParsingException) {
             throw Failure(context.getString(R.string.google_didnt_return_an_identity))
+        }
+    }
+
+    /** Tells the credential providers that the rider signed out. */
+    suspend fun clear() {
+        try {
+            CredentialManager.create(context).clearCredentialState(ClearCredentialStateRequest())
+        } catch (_: ClearCredentialException) {
+            // Nothing to clear, or no provider on this phone.
         }
     }
 }

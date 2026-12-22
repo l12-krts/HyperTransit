@@ -52,6 +52,8 @@ object HTType {
         copy(
             bodyLarge = body, bodyMedium = subheadline, bodySmall = caption, titleLarge = title2, titleMedium = headline,
             titleSmall = subheadline, labelLarge = subheadline, labelMedium = caption, labelSmall = caption2,
+            displayLarge = displayLarge.copy(fontFamily = Inter), displayMedium = displayMedium.copy(fontFamily = Inter),
+            headlineLarge = headlineLarge.copy(fontFamily = Inter),
         )
     }
 }

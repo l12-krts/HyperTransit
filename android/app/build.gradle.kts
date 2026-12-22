@@ -80,7 +80,20 @@ android {
         disable += listOf("GradleDependency", "NewerVersionAvailable", "AndroidGradlePluginVersion")
     }
 
-    testOptions { unitTests.isReturnDefaultValues = true }
+    testOptions {
+        unitTests {
+            isReturnDefaultValues = true
+            // Robolectric reads the app's real resources. The screen tests write their pictures to build/screens.
+            isIncludeAndroidResources = true
+            all {
+                it.systemProperty("roborazzi.test.record", "true")
+                // Robolectric cannot open its Android jar below a folder with a space in its name; on Windows
+                // %TEMP% has the short name of such a home folder.
+                val temp = System.getenv("TEMP")
+                if (' ' in System.getProperty("user.home") && temp != null) it.systemProperty("maven.repo.local", "$temp\\robolectric")
+            }
+        }
+    }
 }
 
 dependencies {
@@ -104,4 +117,12 @@ dependencies {
 
     testImplementation(libs.junit)
     testImplementation(libs.coroutines.test)
+    // Screens rendered on the JVM (src/test/.../ui).
+    testImplementation(platform(libs.compose.bom))
+    testImplementation(libs.compose.ui.test.junit4)
+    testImplementation(libs.robolectric)
+    testImplementation(libs.roborazzi)
+    testImplementation(libs.roborazzi.compose)
+    testImplementation(libs.mockwebserver)
+    debugImplementation(libs.compose.ui.test.manifest)
 }

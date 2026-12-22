@@ -55,13 +55,13 @@ class Catalog(private val api: ApiClient, private val dir: File) {
 
     private suspend fun applyLines(new: List<Line>) {
         foldedLines = parse { new.map { it to GreekText.fold("${it.label} ${it.name} ${it.nameEn ?: ""}") } }
-        linesById = new.associateBy { it.id }
+        linesById = new.byId { it.id }
         lines = new
     }
 
     private suspend fun applyStops(new: List<Stop>) {
         foldedStops = parse { new.map { it to GreekText.fold("${it.name} ${it.nameEn ?: ""}") } }
-        stopsById = new.associateBy { it.id }
+        stopsById = new.byId { it.id }
         stops = new
     }
 
@@ -144,3 +144,6 @@ class Catalog(private val api: ApiClient, private val dir: File) {
         }
     }
 }
+
+/** The first of two equal ids wins. */
+private fun <T> List<T>.byId(id: (T) -> String): Map<String, T> = LinkedHashMap<String, T>(size * 2).also { map -> forEach { map.putIfAbsent(id(it), it) } }
