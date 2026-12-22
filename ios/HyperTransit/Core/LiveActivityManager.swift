@@ -82,8 +82,7 @@ final class LiveActivityManager {
                 let live = self.mode.usesLiveUpdates
                 if Date().timeIntervalSince(fetched) >= Self.fetchEvery {
                     fetched = Date()
-                    await tracker.refresh(now: self.now)
-                    guard !Task.isCancelled else { return }
+                    tracker.refresh(now: self.now)
                 }
                 let state = tracker.state(now: self.now, location: self.fix, isUpdating: live)
                 // Unchanged is still worth saying now and then, so it doesn't go stale.
@@ -98,7 +97,7 @@ final class LiveActivityManager {
                     self.endTrip()
                     return
                 }
-                try? await Task.sleep(for: .seconds(live ? Self.tick : 30))
+                try? await Task.sleep(for: .seconds(live ? Self.tick : (tracker.isLoading ? 3 : 30)))
             }
         }
     }

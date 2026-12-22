@@ -53,11 +53,25 @@ final class TripTracker {
 
     // MARK: Loading
 
-    /// Fetches what the current step still lacks: the ride's stops, the streets, the live arrival.
-    func refresh(now: Date) async {
-        async let a: Void = loadRide(now: now)
-        async let b: Void = loadStreets(now: now)
-        _ = await (a, b)
+    private var rideTask: Task<Void, Never>?
+    private var streetTask: Task<Void, Never>?
+    var isLoading: Bool { rideTask != nil || streetTask != nil }
+
+    /// Fetches what the current step still lacks: the ride's stops, the live arrival, the streets.
+    /// On the side, so a slow answer never holds up the position.
+    func refresh(now: Date) {
+        if rideTask == nil {
+            rideTask = Task {
+                await loadRide(now: now)
+                rideTask = nil
+            }
+        }
+        if streetTask == nil {
+            streetTask = Task {
+                await loadStreets(now: now)
+                streetTask = nil
+            }
+        }
     }
 
     /// The ride you are on, wait for or walk to.
