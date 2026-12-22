@@ -11,7 +11,7 @@
 # backend at https://hypertransit.<your-tailnet>.ts.net. Umbrel itself and its
 # Tailscale app are not touched or exposed.
 #
-# The backend image is private (built by the repo's Backend workflow): add ghcr.io in
+# The images are private (built by the repo's workflows): add ghcr.io in
 # Portainer → Registries with your GitHub username and a token with read:packages.
 
 name: hypertransit
@@ -25,7 +25,7 @@ services:
       GOOGLE_IOS_CLIENT_ID: ${GOOGLE_IOS_CLIENT_ID:?set GOOGLE_IOS_CLIENT_ID}
       SESSION_SECRET: ${SESSION_SECRET:?set SESSION_SECRET}
       DATA_DIR: /data
-      # Optional self-hosted router; without it trip planning falls back to staseis.
+      # The motis service below; if it is down, trip planning falls back to staseis (today only).
       MOTIS_URL: ${MOTIS_URL:-http://motis:8080}
     volumes:
       - backend-data:/data
@@ -71,15 +71,12 @@ services:
         EOF
         exec /usr/local/bin/containerboot
 
-  # MOTIS needs its data prepared first (motis/prepare.sh on the Pi). Uncomment and
-  # point the path at that folder to enable it.
-  # motis:
-  #   image: ghcr.io/motis-project/motis:latest
-  #   restart: unless-stopped
-  #   working_dir: /work
-  #   command: ["/motis", "server", "/work/data"]
-  #   volumes:
-  #     - /home/umbrel/hypertransit/motis:/work
+  # Local directions, ready to run: streets and timetables are inside the image, which the
+  # repo's "Directions (MOTIS)" workflow rebuilds twice a month. Re-pull it about monthly.
+  # Only the backend talks to it, so it needs no port.
+  motis:
+    image: ghcr.io/l12-krts/hypertransit-motis:latest
+    restart: unless-stopped
 
 volumes:
   backend-data:

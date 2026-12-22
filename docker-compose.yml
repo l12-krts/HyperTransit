@@ -1,7 +1,6 @@
 # Portainer stack for the Umbrel Raspberry Pi 5.
 # 1. ./scripts/secrets.sh            → writes .env (never committed)
-# 2. ./motis/prepare.sh              → downloads GTFS + Attica OSM, runs the MOTIS import
-# 3. docker compose up -d            (or paste into Portainer → Stacks, with .env as env file)
+# 2. docker compose up -d            (or paste into Portainer → Stacks, with .env as env file)
 name: hypertransit
 
 services:
@@ -21,14 +20,9 @@ services:
       - motis
 
   motis:
-    image: ghcr.io/motis-project/motis:latest
+    # Streets and timetables included (built by .github/workflows/motis.yml).
+    image: ghcr.io/l12-krts/hypertransit-motis:latest
     restart: unless-stopped
-    # ./motis holds config.yml, input/ and the imported data/ (built by motis/prepare.sh).
-    working_dir: /work
-    command: ["/motis", "server", "/work/data"]
-    user: "${UID:-1000}:${GID:-1000}"
-    volumes:
-      - ./motis:/work
     expose:
       - "8080"
 

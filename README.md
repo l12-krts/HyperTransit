@@ -27,13 +27,17 @@ backend verifies the ID token and checks the email whitelist. An API key is not 
 ## 2. Backend on the Pi (Portainer)
 
 ```bash
-./motis/prepare.sh            # downloads GTFS + Attica OSM, runs the MOTIS import (slow on a Pi)
 docker compose up -d          # backend on :3480, MOTIS internal
 docker compose --profile tunnel up -d   # + Cloudflare Tunnel (CLOUDFLARE_TUNNEL_TOKEN in .env)
 ```
 
 Or in Portainer: *Stacks → Add stack → Repository*, point at this repo, and load `.env`.
 CI also publishes `ghcr.io/l12-krts/hypertransit-backend:latest` (arm64 + amd64).
+
+**Directions:** `ghcr.io/l12-krts/hypertransit-motis:latest` (arm64) is MOTIS with Attica's streets and
+timetables already imported. The *Directions (MOTIS)* workflow rebuilds it on the 1st and 15th, checks
+real trips through the backend, then publishes; re-pull it about once a month. OSY and STASY often let
+their timetables run out, so `motis/extend.mjs` repeats the last known weeks (Sunday service on holidays).
 
 | Source | Used for |
 |---|---|
