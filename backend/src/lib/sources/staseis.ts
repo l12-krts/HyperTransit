@@ -132,7 +132,7 @@ function extras(): Promise<ExtraLine[]> {
 }
 
 /** Which extra line a Proastiakos train belongs to, from its train number ("proastiakos:2205" → A2). */
-async function extraLineForTrain(vehicleId: string | null, label?: string | null): Promise<string | null> {
+export async function extraLineForTrain(vehicleId: string | null, label?: string | null): Promise<string | null> {
   const n = label ?? vehicleId?.split(":").pop();
   if (!n) return null;
   return (await extras()).find((x) => x.trainNumbers.includes(n))?.line.id ?? null;

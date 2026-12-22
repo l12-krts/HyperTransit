@@ -2,8 +2,9 @@
 // OSM street graph, nextbike GBFS). Fallback: staseis-rt's planner. Both normalize to `Itinerary`.
 
 import { env } from "./env";
+import { HttpError, UpstreamError } from "./http";
 import * as staseis from "./sources/staseis";
-import type { Mode } from "./types";
+import type { Line, Mode, Stop } from "./types";
 
 export interface PlanQuery {
   from: [number, number]; // lat, lon
@@ -122,6 +123,8 @@ interface MotisPlace {
 
 interface MotisLeg {
   mode: string;
+  tripFrom?: MotisPlace;
+  tripTo?: MotisPlace;
   from: MotisPlace;
   to: MotisPlace;
   startTime: string;
@@ -172,13 +175,60 @@ function mapMotisLeg(l: MotisLeg): Leg {
   };
 }
 
+// Our MOTIS datasets (motis/config.yml) and where their stops live in the app's catalog.
+const DATASETS: Record<string, string> = { oasa: "oasa:", stasy: "stasy:", ose: "proastiakos:" };
+
+/** The app's stop for a MOTIS stop: same GTFS id where the catalog kept it, else the nearest of that network. */
+export function catalogStop(p: MotisPlace, mode: string, stops: Map<string, Stop>): string | null {
+  const i = p.stopId?.indexOf("_") ?? -1;
+  const prefix = DATASETS[p.stopId?.slice(0, i) ?? ""];
+  if (!prefix) return null;
+  const id = prefix + p.stopId!.slice(i + 1);
+  if (stops.has(id)) return id;
+  if (prefix === "oasa:") return null;
+  let best: string | null = null;
+  let bestM = 300;
+  for (const s of stops.values()) {
+    if (!s.id.startsWith(prefix) || (prefix === "stasy:" && !s.modes.includes(mode as Mode))) continue;
+    const m = Math.hypot(s.lat - p.lat, (s.lon - p.lon) * Math.cos((p.lat * Math.PI) / 180)) * 111_320;
+    if (m < bestM) (best = s.id), (bestM = m);
+  }
+  return best;
+}
+
+/** Ride legs as the app knows them: its line ids, badges and stops instead of the raw GTFS ones. */
+async function toCatalog(l: MotisLeg, leg: Leg, lines: Line[], stops: Map<string, Stop>): Promise<Leg> {
+  if (leg.kind !== "ride") return leg;
+  const set = l.routeId?.split("_")[0];
+  let line: Line | undefined;
+  if (set === "ose") {
+    const ends = `${l.tripFrom?.name} ${l.tripTo?.name}`;
+    const id =
+      (await staseis.extraLineForTrain(null, l.routeShortName)) ??
+      (ends.includes("Χαλκίδα") ? "proastiakos:CHALKIDA" : ends.includes("Κιάτο") && ends.includes("Πειραιάς") ? "proastiakos:KIATO" : null);
+    line = lines.find((x) => x.id === id);
+  } else line = lines.find((x) => x.id.startsWith(`${set}:`) && x.label === l.routeShortName);
+  return {
+    ...leg,
+    mode: line?.mode ?? leg.mode,
+    line: line?.id ?? null,
+    lineLabel: line?.label ?? leg.lineLabel,
+    color: line?.color ?? leg.color,
+    textColor: line?.textColor ?? leg.textColor,
+    from: { ...leg.from, stop: catalogStop(l.from, line?.mode ?? leg.mode, stops) },
+    to: { ...leg.to, stop: catalogStop(l.to, line?.mode ?? leg.mode, stops) },
+  };
+}
+
 async function planMotis(q: PlanQuery): Promise<PlanResult> {
   const u = new URL("/api/v1/plan", env.motisUrl);
   u.searchParams.set("fromPlace", q.from.join(","));
   u.searchParams.set("toPlace", q.to.join(","));
   if (q.time) u.searchParams.set("time", new Date(q.time * 1000).toISOString());
   if (q.arriveBy) u.searchParams.set("arriveBy", "true");
-  if (q.modes?.length) u.searchParams.set("transitModes", [...new Set(q.modes.flatMap((m) => TO_MOTIS[m]))].join(","));
+  // Always listed: the rail feed also has ferries, which the app doesn't show.
+  const modes = q.modes?.length ? q.modes : (Object.keys(TO_MOTIS) as Mode[]);
+  u.searchParams.set("transitModes", [...new Set(modes.flatMap((m) => TO_MOTIS[m]))].join(","));
   const access = q.bike ? "WALK,RENTAL" : "WALK";
   u.searchParams.set("preTransitModes", access);
   u.searchParams.set("postTransitModes", access);
@@ -191,10 +241,13 @@ async function planMotis(q: PlanQuery): Promise<PlanResult> {
     direct?: { startTime: string; endTime: string; duration: number; transfers: number; legs: MotisLeg[] }[];
   };
   const all = [...(d.itineraries ?? []), ...(d.direct ?? [])];
+  // Names and badges are a nicety: a catalog outage must not cost the route.
+  const [lines, stopList] = await Promise.all([staseis.lines().catch(() => []), staseis.allStops().catch(() => [])]);
+  const stops = new Map(stopList.map((s) => [s.id, s]));
   return {
     planner: "motis",
-    itineraries: all.map((it) => {
-      const legs = it.legs.map(mapMotisLeg);
+    itineraries: await Promise.all(all.map(async (it) => {
+      const legs = await Promise.all(it.legs.map((l) => toCatalog(l, mapMotisLeg(l), lines, stops)));
       return {
         departAt: toSec(it.startTime),
         arriveAt: toSec(it.endTime),
@@ -203,7 +256,7 @@ async function planMotis(q: PlanQuery): Promise<PlanResult> {
         walkM: Math.round(legs.filter((l) => l.kind === "walk").reduce((s, l) => s + (l.distanceM ?? 0), 0)),
         legs,
       };
-    }),
+    })),
   };
 }
 
@@ -272,5 +325,12 @@ export async function plan(q: PlanQuery): Promise<PlanResult> {
     console.warn("MOTIS unavailable, falling back:", (err as Error).message);
   }
   // The fallback can't filter modes, plan bike legs, or arrive-by; it is only a safety net.
-  return planStaseis(q);
+  try {
+    return await planStaseis(q);
+  } catch (err) {
+    // It answers "bad_after" for anything past today's service.
+    if (q.time && err instanceof UpstreamError && err.status === 400)
+      throw new HttpError(503, "Only today's trips can be planned right now");
+    throw err;
+  }
 }

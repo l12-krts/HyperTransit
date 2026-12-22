@@ -7,7 +7,7 @@ const TRIPS = [
   ["Syntagma → Airport", "37.9755,23.7348", "37.9364,23.9475"],
   ["Pl. Kaniggos → Gkyzi (021)", "37.9853,23.7302", "37.9915,23.7440"],
   ["D. Plakentias → Rafina (314)", "38.0240,23.8335", "38.0225,24.0085"],
-  ["Piraeus → Acharnes (Proastiakos)", "37.9481,23.6430", "38.0730,23.7340"],
+  ["Piraeus → Acharnes (Proastiakos)", "37.9481,23.6430", "38.0802,23.7430"],
   ["Syntagma → Glyfada (tram)", "37.9755,23.7348", "37.8650,23.7440"],
 ];
 // Tomorrow, 10:00 in Athens: a time when everything runs.

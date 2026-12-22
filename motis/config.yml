@@ -10,20 +10,17 @@ timetable:
   # Past this the backend falls back to the online planner, so the image is rebuilt twice a month.
   num_days: 90
   railviz: false
+  # Feeds that have run out are repeated by extend.mjs, so MOTIS's own extend_calendar stays off.
   datasets:
     # Live delays for OSY buses/trolleys from staseis-rt (trip IDs match the data.gov.gr GTFS).
     oasa:
       path: input/oasa.zip
-      # OSY publishes infrequently; repeat the weekly pattern past feed_end_date.
-      extend_calendar: true
       rt:
         - url: https://transit.haroldpoi.dev/v1/gtfs-rt/trip_updates.pb
     stasy:
       path: input/stasy.zip
-      extend_calendar: true
     ose:
       path: input/ose.zip
-      extend_calendar: true
 
 gbfs:
   feeds:
