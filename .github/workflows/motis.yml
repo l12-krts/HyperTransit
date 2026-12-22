@@ -59,5 +59,13 @@ jobs:
       - name: Publish
         if: github.ref == 'refs/heads/main'
         run: |
-          docker tag motis-attica ghcr.io/${{ github.repository_owner }}/hypertransit-motis:latest
-          docker push ghcr.io/${{ github.repository_owner }}/hypertransit-motis:latest
+          image=ghcr.io/${{ github.repository_owner }}/hypertransit-motis:latest
+          docker tag motis-attica "$image"
+          # ghcr.io sometimes answers "unknown blob" for layers it borrows from MOTIS's own image;
+          # skopeo uploads them all instead.
+          for i in 1 2 3; do
+            docker push -q "$image" && exit 0
+            skopeo copy -q "docker-daemon:$image" "docker://$image" && exit 0
+            sleep 10
+          done
+          exit 1
