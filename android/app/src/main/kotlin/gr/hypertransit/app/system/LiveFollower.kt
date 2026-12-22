@@ -117,8 +117,8 @@ internal class TripFollower(val trip: LiveTrip, private val source: LiveSource, 
             val place = leg.to.stop?.let(stopName) ?: leg.to.name ?: trip.destination.takeIf { index == trip.itinerary.legs.lastIndex }
             return walkCard(leg, plane, path, position, progress.nextRide, progress.itinerary.arriveAt, place, streets.orEmpty())
         }
-        // After a restart, the time it should have been.
-        val at = arrivedAt ?: minOf(now, maxOf(progress.itinerary.arriveAt, now - LINGER / 2)).also { arrivedAt = it }
+        // By the timetable the phone may only notice later.
+        val at = arrivedAt ?: (if (fix != null) now else minOf(now, progress.itinerary.arriveAt)).also { arrivedAt = it }
         return LiveCard.Arrived(trip.destination, at)
     }
 

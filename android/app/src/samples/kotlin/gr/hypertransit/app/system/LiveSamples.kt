@@ -45,8 +45,10 @@ internal object LiveSamples {
 
     private fun detail(line: Line, points: List<List<Double>>, stops: List<List<JsonPrimitive>>): LineDetail {
         val path = RoutePath(points.map { (x, y) -> Pt(x, y) })
+        // The shape begins at the first stop, wherever its count does.
+        val start = stops[0][1].content.toDouble()
         val all = stops.mapIndexed { i, (name, s) ->
-            val c = path.at(s.content.toDouble()).let { geo(it.x, it.y) }
+            val c = path.at(s.content.toDouble() - start).let { geo(it.x, it.y) }
             Stop("${line.label}-$i", name.content, lat = c.lat, lon = c.lon)
         }
         return LineDetail(line, listOf(Pattern("p", "ΤΕΡΜΑ", stops = all.map { it.id }, shape = shape(points))), stops = all.associateBy { it.id })
@@ -121,9 +123,9 @@ internal object LiveSamples {
             "walk" -> walk(238.0)
             "walk-late" -> walk(424.0)
             "walk-timetable" -> walk(null)
-            "wait" -> wait(2050.0)
+            "wait" -> wait(426.0)
             "wait-timetable" -> wait(null)
-            "ride" -> ride(trolley, data.boardIndex, trolley.stops.size - 1, 4568.0)
+            "ride" -> ride(trolley, data.boardIndex, trolley.stops.size - 1, 2944.0)
             "ride-timetable" -> ride(trolley, data.boardIndex, trolley.stops.size - 1, null)
             "ride-long" -> ride(bus, 2, 34, 5163.0)
             "track" -> track(bus)

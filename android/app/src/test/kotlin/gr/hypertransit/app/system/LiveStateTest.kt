@@ -19,10 +19,10 @@ class LiveStateTest {
 
     @Test fun `gps counts on the line, the timetable off it`() {
         val mid = (leg.departAt + leg.arriveAt) / 2
-        val on = ridePosition(route, leg, mid, LiveSamples.along(LiveSamples.trolley, 4568.0))
+        val on = ridePosition(route, leg, mid, LiveSamples.along(LiveSamples.trolley, 2944.0))
         assertTrue(on.isLive)
-        assertEquals(4568.0, on.s, 40.0)
-        val off = ridePosition(route, leg, mid, LiveSamples.along(LiveSamples.trolley, 4568.0, 900.0))
+        assertEquals(2944.0, on.s, 40.0)
+        val off = ridePosition(route, leg, mid, LiveSamples.along(LiveSamples.trolley, 2944.0, 9000.0))
         assertFalse(off.isLive)
         assertEquals((route.from + route.to) / 2, off.s, 1.0)
         assertFalse(ridePosition(route, leg, mid, null).isLive)
@@ -40,7 +40,7 @@ class LiveStateTest {
         assertEquals(4, none.minutes)
         assertNull(none.strip.marker)
         assertFalse(none.isLive)
-        val seen = waitCard(leg, route, now + 30, LiveSamples.along(LiveSamples.trolley, 2100.0), now, now)
+        val seen = waitCard(leg, route, now + 30, LiveSamples.along(LiveSamples.trolley, 476.0), now, now)
         assertEquals(0, seen.minutes)
         assertEquals(2, seen.stopsAway)
     }
@@ -138,7 +138,7 @@ class LiveStateTest {
         val d = LiveSamples.trolley
         val t = LiveSamples.trip(now)
         val stop = LiveSamples.stop(d, 4)
-        val source = Source(listOf(LiveSamples.arrival(d, stop.id, now + 900, "v1")), listOf(LiveSamples.vehicle(d, 2100.0, now)))
+        val source = Source(listOf(LiveSamples.arrival(d, stop.id, now + 900, "v1")), listOf(LiveSamples.vehicle(d, 476.0, now)))
         val f = TripFollower(LiveTrip(t, "ΔΙΚΑΣΤΗΡΙΑ"), source) { null }
         f.load(now + 60, true)
         val walk = f.card(now + 60, null) as LiveCard.Walk
@@ -150,7 +150,7 @@ class LiveStateTest {
         assertEquals(5, wait.minutes)
         assertEquals(2, wait.stopsAway)
         assertEquals(t.arriveAt + 120, wait.arriveAt, 0.0)
-        val ride = f.card(now + 1300, LiveSamples.along(d, 4568.0)) as LiveCard.Ride
+        val ride = f.card(now + 1300, LiveSamples.along(d, 2944.0)) as LiveCard.Ride
         assertTrue(ride.isLive)
         assertEquals(5, ride.stopsLeft)
         assertTrue(f.card(now + 2500, LiveSamples.stop(d, 13).coordinate) is LiveCard.Arrived)
