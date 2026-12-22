@@ -5,6 +5,7 @@ Next.js backend and MOTIS router on a Raspberry Pi 5.
 
 ```
 ios/        SwiftUI app + Live Activity widget (XcodeGen: ios/project.yml)
+android/    Jetpack Compose app, same screens and features (Gradle)
 backend/    Next.js API: auth + whitelist, live vehicles, arrivals, search, indoor, planning
 motis/      MOTIS routing config + data prep (OSY, STASY, OSE GTFS + Attica OSM)
 scripts/    secrets.sh (hidden-input .env writer), push-ci-secrets.sh, fetch-logos.sh
@@ -57,7 +58,26 @@ Tag `v0.1.0` to attach the IPA to a GitHub release.
 Free Apple ID limits: 7-day signing, no push notifications. Live Activities update locally
 (background location while a trip or pinned vehicle is active; timeline mode in Low Power).
 
-## 4. Logos
+## 4. Android
+
+`android/` is a native Kotlin app with the same screens. Every push that touches it builds a debug APK
+(artifact **HyperTransit-android-debug**), runs lint and unit tests, and takes screenshots of the main
+screens in an emulator (**android-screenshots**). It uses the same GitHub secrets as iOS, plus three
+that Google sign-in needs. One-time setup:
+
+1. `./scripts/android-signing.sh` makes the signing key (gitignored, back it up), copies it to the
+   GitHub secrets and prints its SHA-1.
+2. In Google Cloud Console, in the project of the iOS client, create two OAuth clients:
+   an *Android* one (package `gr.hypertransit.app` and that SHA-1; its ID is not used anywhere) and a
+   *Web application* one (no URLs needed).
+3. Put the web client's ID in `GOOGLE_WEB_CLIENT_ID`: `./scripts/secrets.sh`, then
+   `./scripts/push-ci-secrets.sh`, and in the backend's environment (Portainer), which then accepts
+   both apps. Without it the backend works as before, for iOS only.
+
+To build on a PC: JDK 21 and the Android SDK, then `cd android && ./gradlew assembleDebug`. Build values
+come from the environment, `android/local.properties` or `.env`.
+
+## 5. Logos
 
 `./scripts/fetch-logos.sh` pulls public-domain Metro, Tram, Proastiakos and Hellenic Train SVGs
 from Wikimedia Commons into `Assets.xcassets` as `logo-<mode>`. Until then (and for bus/trolley),
