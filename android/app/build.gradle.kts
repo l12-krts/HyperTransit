@@ -6,10 +6,12 @@ plugins {
     alias(libs.plugins.kotlin.serialization)
 }
 
-// Build-time values, never committed: android/local.properties on a PC, environment variables in CI.
+// Build-time values, never committed: android/local.properties or .env on a PC, environment variables in CI.
 val local = Properties().apply {
-    val f = rootProject.file("local.properties")
-    if (f.exists()) f.inputStream().use { load(it) }
+    for (path in listOf("../.env", "local.properties")) {
+        val f = rootProject.file(path)
+        if (f.exists()) f.reader().use { load(it) }
+    }
 }
 
 fun secret(name: String, default: String = ""): String =
