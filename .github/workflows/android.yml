@@ -1,0 +1,184 @@
+name: Android
+
+# Builds the APKs, runs lint and unit tests beside that, then opens the app in an emulator against a
+# backend started on the runner and takes a screenshot of every main screen.
+on:
+  push:
+    branches: ["**"]
+    paths: ["android/**", ".github/workflows/android.yml"]
+  workflow_dispatch:
+    inputs:
+      screens:
+        description: "Screens for the emulator (see android/scripts/ci-screens.sh); empty = the default set"
+        default: ""
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: android
+    env:
+      MAPBOX_PUBLIC_TOKEN: ${{ secrets.MAPBOX_PUBLIC_TOKEN }}
+      GOOGLE_WEB_CLIENT_ID: ${{ secrets.GOOGLE_WEB_CLIENT_ID }}
+      BACKEND_URL: ${{ secrets.BACKEND_URL }}
+      ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: gradle/actions/setup-gradle@v6
+
+      - name: Restore the signing key
+        env:
+          KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$KEYSTORE" ]; then
+            mkdir -p keystore
+            printf '%s' "$KEYSTORE" | base64 -d > keystore/hypertransit.jks
+          else
+            echo "::warning::No signing key (run scripts/android-signing.sh): this APK has a throwaway key, so Google sign-in cannot work and it will not install over another build"
+          fi
+          [ -n "$MAPBOX_PUBLIC_TOKEN" ] || echo "::warning::MAPBOX_PUBLIC_TOKEN secret is empty: the map will not load"
+          [ -n "$GOOGLE_WEB_CLIENT_ID" ] || echo "::warning::GOOGLE_WEB_CLIENT_ID secret is empty: sign-in will say it is not configured"
+
+      - name: Build
+        run: ./gradlew :app:assembleDebug :app:assembleRelease :app:assembleScreens --console=plain
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: HyperTransit-android-debug
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 30
+
+      # Smaller and much smoother than the debug build: the one to use every day.
+      - uses: actions/upload-artifact@v7
+        with:
+          name: HyperTransit-android-release
+          path: android/app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error
+          retention-days: 30
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: screens-apk
+          path: android/app/build/outputs/apk/screens/app-screens.apk
+          retention-days: 1
+
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: android
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v6
+      - name: Lint and unit tests
+        run: ./gradlew :app:lintDebug :app:testDebugUnitTest --console=plain --continue
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: android-reports
+          path: android/app/build/reports/
+          retention-days: 7
+
+  emulator:
+    needs: build
+    # A push to main was already checked on its branch.
+    if: github.event_name == 'workflow_dispatch' || github.ref != 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [pages, lines, looks, touch, live]
+    env:
+      CI_EMAIL: ci@hypertransit.test
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: screens-apk
+          path: apk
+
+      - name: Start the backend on the runner
+        working-directory: backend
+        run: |
+          npm ci
+          npm run build
+          cp -R .next/static .next/standalone/.next/static
+          cp -R data .next/standalone/data
+          # A random secret for this run only; the session minted below dies with the runner.
+          secret="$(openssl rand -hex 32)"
+          echo "::add-mask::$secret"
+          mkdir -p "$RUNNER_TEMP/htdata"
+          (cd .next/standalone && SESSION_SECRET="$secret" ADMIN_EMAIL="$CI_EMAIL" DATA_DIR="$RUNNER_TEMP/htdata" \
+            PORT=3000 HOSTNAME=127.0.0.1 nohup node server.js > "$RUNNER_TEMP/backend.log" 2>&1 &)
+          for i in $(seq 1 60); do curl -fsS http://127.0.0.1:3000/api/health && break; sleep 1; done
+          curl -fsS http://127.0.0.1:3000/api/health >/dev/null || { tail -50 "$RUNNER_TEMP/backend.log"; exit 1; }
+          token="$(SESSION_SECRET="$secret" node scripts/mint-session.mjs "$CI_EMAIL")"
+          echo "::add-mask::$token"
+          echo "DEMO_TOKEN=$token" >> "$GITHUB_ENV"
+          # Warm the caches the first screens need.
+          for p in lines network stops alerts; do
+            curl -fsS -o /dev/null -w "$p %{http_code} %{time_total}s\n" -H "Authorization: Bearer $token" "http://127.0.0.1:3000/api/$p" || true
+          done
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Take screenshots
+        uses: reactivecircus/android-emulator-runner@v2
+        env:
+          SCREENS: ${{ inputs.screens }}
+          PART: ${{ matrix.part }}
+        with:
+          api-level: 36
+          target: google_apis
+          arch: x86_64
+          profile: pixel_7
+          cores: 4
+          ram-size: 4096M
+          # The plain SwiftShader renderer has too few shader uniforms for Mapbox: it leaves out every line.
+          emulator-options: -no-window -gpu swangle_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none
+          disable-animations: false
+          script: bash android/scripts/ci-screens.sh apk/app-screens.apk shots
+
+      - name: Backend log
+        if: always()
+        run: tail -100 "$RUNNER_TEMP/backend.log" || true
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: android-screenshots-${{ matrix.part }}
+          path: shots/
+          retention-days: 14

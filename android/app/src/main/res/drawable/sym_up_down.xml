@@ -1,0 +1,13 @@
+<!-- Two chevrons, for a value that opens a menu. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+  <path
+      android:strokeColor="#FFFFFF"
+      android:strokeWidth="2.4"
+      android:strokeLineCap="round"
+      android:strokeLineJoin="round"
+      android:pathData="M7.5,9L12,4.5L16.5,9M7.5,15L12,19.5L16.5,15"/>
+</vector>

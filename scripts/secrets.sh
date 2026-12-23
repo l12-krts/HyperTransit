@@ -36,6 +36,7 @@ echo "HyperTransit secrets → $ENV_FILE (input hidden)"
 echo
 ask MAPBOX_PUBLIC_TOKEN      "Mapbox public token (pk.…)"
 ask GOOGLE_IOS_CLIENT_ID     "Google OAuth iOS client ID (…apps.googleusercontent.com)"
+ask GOOGLE_WEB_CLIENT_ID     "Google OAuth web client ID (optional, for the Android app)"
 ask ADMIN_EMAIL              "Admin email (whitelist owner)"
 ask BACKEND_URL              "Backend public URL (e.g. https://ht.example.com)" no
 ask TRANSITLAND_API_KEY      "Transitland API key (optional, for OSE GTFS)"
